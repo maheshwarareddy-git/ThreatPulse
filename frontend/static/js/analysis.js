@@ -1,4 +1,4 @@
-const API_BASE = "http://localhost:8000/api/v1";
+const API_BASE = "/api/v1";
 const MAX_FILE_SIZE = 50 * 1024 * 1024; // 50MB
 
 document.addEventListener('DOMContentLoaded', () => {

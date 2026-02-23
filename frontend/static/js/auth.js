@@ -3,7 +3,7 @@
  * Handles JWT token management, user session, and protected page guards.
  */
 
-const AUTH_API = "http://localhost:8000/api/v1";
+const AUTH_API = "/api/v1";
 
 function getToken() {
     return localStorage.getItem('tv_token');
