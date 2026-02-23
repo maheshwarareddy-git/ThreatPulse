@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>URL Scanner | ThreatPulse</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono&display=swap"
+        rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        bg: {
+                            primary: 'var(--bg-primary)',
+                            secondary: 'var(--bg-secondary)',
+                            card: 'var(--bg-card)'
+                        },
+                        text: {
+                            main: 'var(--text-main)',
+                            muted: 'var(--text-muted)'
+                        },
+                        accent: { cyan: '#00d4ff', green: '#00ff88', red: '#ff4444' }
+                    },
+                    fontFamily: { sans: ['Inter', 'sans-serif'], mono: ['JetBrains Mono', 'monospace'] }
+                }
+            }
+        }
+    </script>
+    <style>
+        :root {
+            --bg-primary: #0a0e1a;
+            --bg-secondary: #111827;
+            --bg-card: #1f2937;
+            --text-main: #f9fafb;
+            --text-muted: #9ca3af;
+            --glass-bg: rgba(31, 41, 55, 0.7);
+            --glass-border: rgba(255, 255, 255, 0.1);
+        }
+
+        .light {
+            --bg-primary: #f8fafc;
+            --bg-secondary: #ffffff;
+            --bg-card: #ffffff;
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+            --glass-bg: rgba(255, 255, 255, 0.85);
+            --glass-border: rgba(0, 0, 0, 0.1);
+        }
+
+        body {
+            background-color: var(--bg-primary);
+            color: var(--text-main);
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+
+        .glass-panel {
+            background: var(--glass-bg);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--glass-border);
+            transition: background 0.3s ease, border-color 0.3s ease;
+        }
+    </style>
+</head>
+
+<body class="min-h-screen flex flex-col">
+    <!-- Navbar -->
+    <nav class="border-b border-gray-800 bg-bg-secondary/80 backdrop-blur fixed w-full z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <a href="./" class="flex items-center gap-3">
+                    <i class="fa-solid fa-shield-halved text-accent-cyan text-xl"></i>
+                    <span class="text-lg font-bold">Threat<span class="text-accent-cyan">Pulse</span></span>
+                </a>
+                <div class="hidden md:flex items-center space-x-2">
+                    <select id="langSelector"
+                        class="bg-transparent text-text-muted text-sm border-none focus:outline-none focus:ring-0 mr-2 cursor-pointer">
+                        <option value="en">EN</option>
+                        <option value="es">ES</option>
+                        <option value="fr">FR</option>
+                    </select>
+                    <button id="themeToggle"
+                        class="w-10 h-10 rounded-full bg-white/5 hover:bg-white/10 flex items-center justify-center text-text-muted hover:text-text-main transition border border-gray-700/50 mr-2">
+                        <i id="themeIcon" class="fa-solid fa-moon"></i>
+                    </button>
+                    <a href="./" class="text-text-muted hover:text-text-main text-sm px-3 py-2"
+                        data-i18n="nav_home">Home</a>
+                    <a href="./scan_url.html" class="text-text-main bg-white/10 px-3 py-2 rounded-md text-sm"
+                        data-i18n="nav_url_scanner">URL Scanner</a>
+                    <a href="./scan_file.html" class="text-text-muted hover:text-text-main text-sm px-3 py-2"
+                        data-i18n="nav_file_analyzer">File Analyzer</a>
+                    <a href="./dashboard.html" class="text-text-muted hover:text-text-main text-sm px-3 py-2"
+                        data-i18n="nav_live_map">Live Map</a>
+                    <a href="./teams.html" class="text-text-muted hover:text-text-main text-sm px-3 py-2"
+                        data-i18n="nav_teams">Teams</a>
+                </div>
+                <!-- Mobile Menu Button with Theme -->
+                <div class="flex items-center md:hidden gap-3">
+                    <select id="langSelectorMobile"
+                        class="bg-transparent text-text-muted text-sm border-none focus:outline-none focus:ring-0 cursor-pointer">
+                        <option value="en">EN</option>
+                        <option value="es">ES</option>
+                        <option value="fr">FR</option>
+                    </select>
+                    <button id="themeToggleMobile"
+                        class="w-8 h-8 rounded-full bg-white/5 flex items-center justify-center text-text-muted border border-gray-700/50">
+                        <i id="themeIconMobile" class="fa-solid fa-moon text-sm"></i>
+                    </button>
+                    <button onclick="document.getElementById('mobileMenu').classList.toggle('hidden')"
+                        class="text-text-muted hover:text-text-main">
+                        <i class="fa-solid fa-bars text-xl"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+        <!-- Mobile Menu -->
+        <div id="mobileMenu" class="hidden md:hidden border-t border-gray-800 bg-bg-secondary px-4 py-3 space-y-2">
+            <a href="./index.html"
+                class="block px-3 py-2 rounded-md text-sm font-medium text-text-muted hover:text-text-main"
+                data-i18n="nav_home">Home</a>
+            <a href="./scan_url.html" class="block px-3 py-2 rounded-md text-sm text-text-main bg-white/10"
+                data-i18n="nav_url_scanner">URL Scanner</a>
+            <a href="./scan_file.html" class="block px-3 py-2 rounded-md text-sm text-text-muted hover:text-text-main"
+                data-i18n="nav_file_analyzer">File Analyzer</a>
+            <a href="./dashboard.html" class="block px-3 py-2 rounded-md text-sm text-text-muted hover:text-text-main"
+                data-i18n="nav_live_map">Live Map</a>
+            <a href="./teams.html" class="block px-3 py-2 rounded-md text-sm text-text-muted hover:text-text-main"
+                data-i18n="nav_teams">Teams</a>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="flex-grow pt-24 px-4 sm:px-6 lg:px-8">
+        <div class="max-w-4xl mx-auto">
+            <!-- Header -->
+            <div class="text-center mb-10">
+                <h1 class="text-3xl font-bold mb-2">Web Vulnerability Scanner</h1>
+                <p class="text-gray-400">Deep scan any URL for SSL issues, open ports, and security headers.</p>
+            </div>
+
+            <!-- Input Section -->
+            <div class="glass-panel p-6 rounded-xl mb-8">
+                <div class="flex gap-4 flex-col sm:flex-row mb-4">
+                    <input type="url" id="urlInput" placeholder="https://example.com"
+                        class="flex-1 bg-bg-primary border border-gray-700 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-accent-cyan transition font-mono">
+                    <button id="scanBtn" onclick="scanUrl()"
+                        class="bg-accent-cyan text-gray-900 font-bold px-8 py-3 rounded-lg hover:bg-cyan-400 transition shadow-[0_0_15px_rgba(0,212,255,0.3)]">
+                        Scan Target
+                    </button>
+                    <!-- Schedule Dropdown Trigger -->
+                    <button onclick="document.getElementById('scheduleModal').classList.toggle('hidden')"
+                        class="bg-gray-800 text-white font-bold px-4 py-3 rounded-lg hover:bg-gray-700 transition border border-gray-700">
+                        <i class="fa-solid fa-clock"></i> Schedule
+                    </button>
+                </div>
+                <!-- Organization Context -->
+                <div class="flex items-center gap-3">
+                    <label class="text-xs text-gray-400 font-medium uppercase tracking-wider">Save to Team
+                        Context:</label>
+                    <select id="orgSelect"
+                        class="bg-bg-primary border border-gray-700 text-gray-300 text-sm rounded px-3 py-1.5 focus:outline-none focus:border-accent-cyan transition min-w-48 appearance-none">
+                        <option value="">Personal Workspace</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Loading State -->
+            <div id="loadingArea" class="hidden text-center py-12">
+                <div
+                    class="inline-block animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-accent-cyan mb-4">
+                </div>
+                <p class="text-gray-400">Scanning logic ports & analyzing headers...</p>
+            </div>
+
+            <!-- Results Section -->
+            <div id="resultArea" class="hidden space-y-6">
+                <!-- Top Row: Score & Basic Info -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <!-- Risk Score -->
+                    <div class="glass-panel p-6 rounded-xl text-center md:col-span-1 relative group">
+                        <h3 class="text-gray-400 text-sm uppercase tracking-wide mb-2">Overall Risk Score</h3>
+                        <div id="riskScore" class="text-6xl font-bold text-accent-green">0</div>
+                        <div id="riskLevel" class="text-xl font-semibold mt-2 text-white">LOW RISK</div>
+
+                        <!-- AI Button -->
+                        <button id="explainBtn"
+                            class="hidden mt-4 w-full bg-gradient-to-r from-yellow-600 to-yellow-500 hover:from-yellow-500 hover:to-yellow-400 text-gray-900 font-bold py-2 rounded-lg flex items-center justify-center gap-2 transition shadow-lg">
+                            <i class="fa-solid fa-wand-magic-sparkles"></i> Explain with AI
+                        </button>
+                    </div>
+
+                    <!-- Scan Summary -->
+                    <div class="glass-panel p-6 rounded-xl md:col-span-2 space-y-4">
+                        <div class="flex justify-between items-center border-b border-gray-700 pb-2">
+                            <span class="text-gray-400"><i class="fa-solid fa-lock mr-2"></i>SSL Certificate</span>
+                            <span id="sslStatus" class="font-mono">Checking...</span>
+                        </div>
+                        <div class="flex justify-between items-center border-b border-gray-700 pb-2">
+                            <span class="text-gray-400">Issuer</span>
+                            <span id="sslIssuer" class="text-white text-sm">...</span>
+                        </div>
+                        <div class="flex justify-between items-center border-b border-gray-700 pb-2">
+                            <span class="text-gray-400">Subject</span>
+                            <span id="sslSubject"
+                                class="text-white text-sm truncate max-w-[150px] sm:max-w-xs text-right cursor-help">...</span>
+                        </div>
+                        <div class="flex justify-between items-center border-b border-gray-700 pb-2">
+                            <span class="text-gray-400">Serial Number</span>
+                            <span id="sslSerialNumber"
+                                class="text-white text-sm font-mono truncate max-w-[150px] sm:max-w-xs text-right cursor-help">...</span>
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <span class="text-gray-400">Expiry</span>
+                            <span id="sslExpiry" class="text-white text-sm">...</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Bottom Row: Headers, Ports & Blacklist -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div class="glass-panel p-6 rounded-xl">
+                        <h3 class="text-lg font-bold mb-4 flex items-center gap-2">
+                            <i class="fa-solid fa-shield-virus text-gray-400"></i> Missing Headers
+                        </h3>
+                        <ul id="missingHeaders" class="space-y-2">
+                            <!-- Populated via JS -->
+                        </ul>
+                    </div>
+
+                    <div class="glass-panel p-6 rounded-xl">
+                        <h3 class="text-lg font-bold mb-4 flex items-center gap-2">
+                            <i class="fa-solid fa-network-wired text-gray-400"></i> Open Ports
+                        </h3>
+                        <div id="openPorts" class="flex flex-wrap gap-2 text-sm text-gray-300">
+                            <!-- Populated via JS -->
+                        </div>
+                    </div>
+
+                    <div class="glass-panel p-6 rounded-xl">
+                        <h3 class="text-lg font-bold mb-4 flex items-center gap-2">
+                            <i class="fa-solid fa-ban text-gray-400"></i> Domain Blacklist
+                        </h3>
+                        <div id="blacklistResult" class="text-lg text-white">
+                            <!-- Populated via JS -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Download Report -->
+            <div class="text-center mt-6">
+                <button id="downloadReportBtn"
+                    class="hidden bg-gradient-to-r from-emerald-600 to-emerald-500 hover:from-emerald-500 hover:to-emerald-400 text-white font-bold py-3 px-6 rounded-lg flex items-center justify-center gap-2 transition shadow-lg mx-auto">
+                    <i class="fa-solid fa-file-pdf"></i> Download PDF Report
+                </button>
+            </div>
+
+            <!-- Schedule Modal -->
+            <div id="scheduleModal" class="hidden fixed inset-0 z-[100] flex items-center justify-center p-4">
+                <div class="absolute inset-0 bg-black/70 backdrop-blur-sm"
+                    onclick="document.getElementById('scheduleModal').classList.add('hidden')"></div>
+                <div class="glass-panel rounded-2xl p-6 max-w-md w-full relative z-10 slide-down">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="text-lg font-bold text-accent-cyan"><i class="fa-regular fa-clock"></i> Schedule
+                            Automated Scan</h3>
+                        <button onclick="document.getElementById('scheduleModal').classList.add('hidden')"
+                            class="text-gray-400 hover:text-white transition">
+                            <i class="fa-solid fa-xmark text-xl"></i>
+                        </button>
+                    </div>
+                    <div id="scheduleContent" class="text-sm">
+                        <p class="text-gray-400 mb-4">ThreatPulse will automatically scan this URL in the background.
+                        </p>
+                        <div class="space-y-4">
+                            <div>
+                                <label class="block text-gray-400 mb-1 text-xs uppercase cursor-not-allowed">Target
+                                    URL</label>
+                                <input type="text" id="scheduleTarget" readonly
+                                    class="w-full bg-gray-800 border border-gray-700 rounded px-3 py-2 text-gray-300 font-mono text-xs cursor-not-allowed cursor-pointer"
+                                    onclick="this.value = document.getElementById('urlInput').value || 'Enter URL in main input first';">
+                            </div>
+                            <div>
+                                <label class="block text-gray-400 mb-1 text-xs uppercase">Frequency</label>
+                                <select id="scheduleFrequency"
+                                    class="w-full bg-bg-primary border border-gray-700 rounded px-3 py-2 text-white focus:border-accent-cyan focus:outline-none">
+                                    <option value="daily">Daily</option>
+                                    <option value="weekly">Weekly</option>
+                                    <option value="monthly">Monthly</option>
+                                </select>
+                            </div>
+                            <button onclick="submitSchedule()"
+                                class="w-full bg-accent-cyan text-gray-900 font-bold px-4 py-2 rounded shadow-[0_0_10px_rgba(0,212,255,0.2)] hover:bg-cyan-400 transition">
+                                Confirm Schedule
+                            </button>
+                            <p id="scheduleMsg" class="text-center text-xs mt-2 hidden"></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script src="./static/js/auth.js"></script>
+    <script src="./static/js/i18n.js"></script>
+    <script src="./static/js/theme.js"></script>
+    <script src="./static/js/ai_helper.js"></script>
+    <script src="./static/js/scanner.js"></script>
+</body>
+
+</html>

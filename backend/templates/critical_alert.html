@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <style>
+        body {
+            font-family: 'Helvetica Neue', Arial, sans-serif;
+            background-color: #f4f6f9;
+            color: #333;
+            margin: 0;
+            padding: 0;
+        }
+
+        .container {
+            max-w-[600px];
+            margin: 20px auto;
+            background-color: #ffffff;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+        }
+
+        .header {
+            background-color: #ff4444;
+            color: #ffffff;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .header h1 {
+            margin: 0;
+            font-size: 24px;
+        }
+
+        .content {
+            padding: 30px;
+            line-height: 1.6;
+        }
+
+        .alert-box {
+            background-color: #fff3f3;
+            border-left: 4px solid #ff4444;
+            padding: 15px;
+            margin: 20px 0;
+        }
+
+        .details {
+            background-color: #f8f9fa;
+            border: 1px solid #e9ecef;
+            border-radius: 4px;
+            padding: 15px;
+            margin: 20px 0;
+        }
+
+        .details th {
+            text-align: left;
+            color: #6c757d;
+            font-weight: normal;
+            padding-right: 15px;
+            width: 100px;
+        }
+
+        .details td {
+            font-weight: bold;
+        }
+
+        .btn {
+            display: inline-block;
+            background-color: #00d4ff;
+            color: #0a0e1a;
+            text-decoration: none;
+            padding: 12px 25px;
+            border-radius: 5px;
+            font-weight: bold;
+            margin-top: 20px;
+            text-align: center;
+        }
+
+        .footer {
+            background-color: #f8f9fa;
+            color: #adb5bd;
+            text-align: center;
+            padding: 15px;
+            font-size: 12px;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Critical Vulnerability Detected</h1>
+        </div>
+        <div class="content">
+            <p>Hello,</p>
+            <p>Your automated ThreatPulse scan has identified a <strong>High Risk</strong> security vulnerability that
+                requires immediate attention.</p>
+
+            <div class="alert-box">
+                Target: <strong>{{ target }}</strong><br>
+                Risk Score: <strong>{{ risk_score }}/100</strong>
+            </div>
+
+            <p>Here is a summary of the critical findings from our analysis engines:</p>
+
+            <table class="details">
+                <tr>
+                    <th>Scan Type:</th>
+                    <td>{{ scan_type | upper }} Scanner</td>
+                </tr>
+                <tr>
+                    <th>Time:</th>
+                    <td>{{ scan_time }}</td>
+                </tr>
+                <tr>
+                    <th>Risk Level:</th>
+                    <td style="color: #ff4444;">{{ risk_level }}</td>
+                </tr>
+            </table>
+
+            <p style="margin-top: 30px; text-align: center;">
+                <a href="{{ dashboard_url }}" class="btn">View Full Report</a>
+            </p>
+        </div>
+        <div class="footer">
+            &copy; {{ current_year }} ThreatPulse Security Alerts. This is an automated message.
+        </div>
+    </div>
+</body>
+
+</html>

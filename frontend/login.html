@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login | ThreatPulse</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono&display=swap"
+        rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        bg: { primary: '#0a0e1a', secondary: '#111827', card: '#1f2937' },
+                        accent: { cyan: '#00d4ff', green: '#00ff88', red: '#ff4444' }
+                    },
+                    fontFamily: { sans: ['Inter', 'sans-serif'], mono: ['JetBrains Mono', 'monospace'] }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #0a0e1a;
+            color: #f9fafb;
+        }
+
+        .glass-panel {
+            background: rgba(31, 41, 55, 0.7);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .glow-cyan {
+            box-shadow: 0 0 25px rgba(0, 212, 255, 0.15);
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .animate-fade-in {
+            animation: fadeIn 0.6s ease-out;
+        }
+
+        @keyframes pulse-ring {
+            0% {
+                box-shadow: 0 0 0 0 rgba(0, 212, 255, 0.4);
+            }
+
+            70% {
+                box-shadow: 0 0 0 15px rgba(0, 212, 255, 0);
+            }
+
+            100% {
+                box-shadow: 0 0 0 0 rgba(0, 212, 255, 0);
+            }
+        }
+
+        .pulse-glow {
+            animation: pulse-ring 2s infinite;
+        }
+
+        input:-webkit-autofill {
+            -webkit-box-shadow: 0 0 0 30px #111827 inset !important;
+            -webkit-text-fill-color: #f9fafb !important;
+        }
+    </style>
+</head>
+
+<body class="min-h-screen flex items-center justify-center relative overflow-hidden">
+
+    <!-- Background Effects -->
+    <div class="absolute inset-0 overflow-hidden pointer-events-none">
+        <div class="absolute w-96 h-96 bg-cyan-500/5 rounded-full blur-3xl -top-48 -left-48"></div>
+        <div class="absolute w-96 h-96 bg-blue-500/5 rounded-full blur-3xl -bottom-48 -right-48"></div>
+    </div>
+
+    <!-- Card -->
+    <div class="glass-panel glow-cyan rounded-2xl p-8 w-full max-w-md mx-4 animate-fade-in relative z-10">
+        <!-- Logo -->
+        <div class="text-center mb-8">
+            <div
+                class="w-16 h-16 mx-auto bg-accent-cyan/10 rounded-full flex items-center justify-center mb-4 pulse-glow">
+                <i class="fa-solid fa-shield-halved text-accent-cyan text-3xl"></i>
+            </div>
+            <h1 class="text-2xl font-bold">Threat<span class="text-accent-cyan">Pulse</span></h1>
+            <p class="text-gray-400 text-sm mt-1" id="formSubtitle">Sign in to your account</p>
+        </div>
+
+        <!-- Error Alert -->
+        <div id="errorAlert"
+            class="hidden bg-red-900/50 border border-red-500/50 text-red-300 p-3 rounded-lg text-sm mb-4 flex items-center gap-2">
+            <i class="fa-solid fa-circle-exclamation"></i>
+            <span id="errorMessage"></span>
+        </div>
+
+        <!-- Success Alert -->
+        <div id="successAlert"
+            class="hidden bg-green-900/50 border border-green-500/50 text-green-300 p-3 rounded-lg text-sm mb-4 flex items-center gap-2">
+            <i class="fa-solid fa-circle-check"></i>
+            <span id="successMessage"></span>
+        </div>
+
+        <!-- Login Form -->
+        <form id="loginForm" onsubmit="handleLogin(event)">
+            <div class="space-y-4">
+                <!-- Full Name (Register Only) -->
+                <div id="nameField" class="hidden">
+                    <label class="block text-sm text-gray-400 mb-1">Full Name</label>
+                    <div class="relative">
+                        <i class="fa-solid fa-user absolute left-3 top-1/2 -translate-y-1/2 text-gray-500"></i>
+                        <input type="text" id="fullName" placeholder="John Doe"
+                            class="w-full bg-bg-primary border border-gray-700 rounded-lg pl-10 pr-4 py-3 text-white focus:outline-none focus:border-accent-cyan transition">
+                    </div>
+                </div>
+
+                <!-- Email -->
+                <div>
+                    <label class="block text-sm text-gray-400 mb-1">Email</label>
+                    <div class="relative">
+                        <i class="fa-solid fa-envelope absolute left-3 top-1/2 -translate-y-1/2 text-gray-500"></i>
+                        <input type="email" id="email" placeholder="you@company.com" required
+                            class="w-full bg-bg-primary border border-gray-700 rounded-lg pl-10 pr-4 py-3 text-white focus:outline-none focus:border-accent-cyan transition">
+                    </div>
+                </div>
+
+                <!-- Password -->
+                <div>
+                    <label class="block text-sm text-gray-400 mb-1">Password</label>
+                    <div class="relative">
+                        <i class="fa-solid fa-lock absolute left-3 top-1/2 -translate-y-1/2 text-gray-500"></i>
+                        <input type="password" id="password" placeholder="••••••••" required minlength="6"
+                            class="w-full bg-bg-primary border border-gray-700 rounded-lg pl-10 pr-4 py-3 text-white focus:outline-none focus:border-accent-cyan transition">
+                        <button type="button" onclick="togglePassword()"
+                            class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-white transition">
+                            <i id="eyeIcon" class="fa-solid fa-eye"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Submit Button -->
+                <button type="submit" id="submitBtn"
+                    class="w-full bg-accent-cyan text-gray-900 font-bold py-3 rounded-lg hover:bg-cyan-400 transition shadow-[0_0_15px_rgba(0,212,255,0.3)] flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-right-to-bracket"></i>
+                    <span id="submitText">Sign In</span>
+                </button>
+            </div>
+        </form>
+
+        <!-- Toggle -->
+        <div class="text-center mt-6 text-sm text-gray-400">
+            <span id="toggleText">Don't have an account?</span>
+            <button onclick="toggleMode()" class="text-accent-cyan hover:text-cyan-300 font-semibold ml-1"
+                id="toggleBtn">
+                Register
+            </button>
+        </div>
+
+        <!-- Back to Home -->
+        <div class="text-center mt-4">
+            <a href="./" class="text-gray-500 hover:text-gray-300 text-xs transition">
+                <i class="fa-solid fa-arrow-left mr-1"></i> Back to Home
+            </a>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = "http://localhost:8000/api/v1";
+        let isRegisterMode = false;
+
+        // Check if already logged in
+        if (localStorage.getItem('tv_token')) {
+            window.location.href = '/dashboard.html';
+        }
+
+        function toggleMode() {
+            isRegisterMode = !isRegisterMode;
+            document.getElementById('nameField').classList.toggle('hidden', !isRegisterMode);
+            document.getElementById('formSubtitle').textContent = isRegisterMode ? 'Create a new account' : 'Sign in to your account';
+            document.getElementById('submitText').textContent = isRegisterMode ? 'Create Account' : 'Sign In';
+            document.getElementById('toggleText').textContent = isRegisterMode ? 'Already have an account?' : "Don't have an account?";
+            document.getElementById('toggleBtn').textContent = isRegisterMode ? 'Sign In' : 'Register';
+            hideAlerts();
+        }
+
+        function togglePassword() {
+            const pw = document.getElementById('password');
+            const icon = document.getElementById('eyeIcon');
+            if (pw.type === 'password') {
+                pw.type = 'text';
+                icon.className = 'fa-solid fa-eye-slash';
+            } else {
+                pw.type = 'password';
+                icon.className = 'fa-solid fa-eye';
+            }
+        }
+
+        function showError(msg) {
+            document.getElementById('errorAlert').classList.remove('hidden');
+            document.getElementById('errorMessage').textContent = msg;
+            document.getElementById('successAlert').classList.add('hidden');
+        }
+
+        function showSuccess(msg) {
+            document.getElementById('successAlert').classList.remove('hidden');
+            document.getElementById('successMessage').textContent = msg;
+            document.getElementById('errorAlert').classList.add('hidden');
+        }
+
+        function hideAlerts() {
+            document.getElementById('errorAlert').classList.add('hidden');
+            document.getElementById('successAlert').classList.add('hidden');
+        }
+
+        async function handleLogin(e) {
+            e.preventDefault();
+            const btn = document.getElementById('submitBtn');
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            hideAlerts();
+
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> Please wait...';
+
+            try {
+                if (isRegisterMode) {
+                    // Register
+                    const fullName = document.getElementById('fullName').value;
+                    const res = await fetch(`${API_BASE}/auth/register`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ email, password, full_name: fullName })
+                    });
+                    const data = await res.json();
+                    if (!res.ok) throw new Error(data.detail || 'Registration failed');
+
+                    showSuccess('Account created! Signing you in...');
+
+                    // Auto-login after registration
+                    await doLogin(email, password);
+                } else {
+                    await doLogin(email, password);
+                }
+            } catch (error) {
+                showError(error.message);
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = `<i class="fa-solid fa-right-to-bracket"></i> <span>${isRegisterMode ? 'Create Account' : 'Sign In'}</span>`;
+            }
+        }
+
+        async function doLogin(email, password) {
+            // OAuth2 form data format
+            const formData = new URLSearchParams();
+            formData.append('username', email);
+            formData.append('password', password);
+
+            const res = await fetch(`${API_BASE}/auth/login`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: formData
+            });
+
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.detail || 'Login failed');
+
+            // Store token
+            localStorage.setItem('tv_token', data.access_token);
+            localStorage.setItem('tv_user_email', email);
+
+            showSuccess('Login successful! Redirecting...');
+            setTimeout(() => { window.location.href = '/dashboard.html'; }, 800);
+        }
+    </script>
+</body>
+
+</html>

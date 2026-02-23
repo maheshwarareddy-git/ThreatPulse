@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ThreatPulse | AI-Powered Cyber Threat Intelligence</title>
+    <meta name="description"
+        content="Scan URLs for vulnerabilities, analyze files for malware, and visualize global attacks in real-time. Powered by AI.">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono&display=swap"
+        rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        bg: {
+                            primary: 'var(--bg-primary)',
+                            secondary: 'var(--bg-secondary)',
+                            card: 'var(--bg-card)'
+                        },
+                        text: {
+                            main: 'var(--text-main)',
+                            muted: 'var(--text-muted)'
+                        },
+                        accent: { cyan: '#00d4ff', green: '#00ff88', red: '#ff4444', purple: '#a855f7' }
+                    },
+                    fontFamily: { sans: ['Inter', 'sans-serif'], mono: ['JetBrains Mono', 'monospace'] }
+                }
+            }
+        }
+    </script>
+    <style>
+        :root {
+            /* Dark Theme (Default) */
+            --bg-primary: #0a0e1a;
+            --bg-secondary: #111827;
+            --bg-card: #1f2937;
+            --text-main: #f9fafb;
+            --text-muted: #9ca3af;
+            --glass-bg: rgba(31, 41, 55, 0.6);
+            --glass-border: rgba(255, 255, 255, 0.08);
+        }
+
+        .light {
+            /* Light Theme */
+            --bg-primary: #f8fafc;
+            --bg-secondary: #ffffff;
+            --bg-card: #ffffff;
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+            --glass-bg: rgba(255, 255, 255, 0.8);
+            --glass-border: rgba(0, 0, 0, 0.1);
+        }
+
+        body {
+            background-color: var(--bg-primary);
+            color: var(--text-main);
+            overflow-x: hidden;
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+
+        .glass-panel {
+            background: var(--glass-bg);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--glass-border);
+            transition: background 0.3s ease, border-color 0.3s ease;
+        }
+
+        /* Animations */
+        @keyframes fadeUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+
+            to {
+                opacity: 1;
+            }
+        }
+
+        @keyframes float {
+
+            0%,
+            100% {
+                transform: translateY(0);
+            }
+
+            50% {
+                transform: translateY(-12px);
+            }
+        }
+
+        @keyframes pulse-glow {
+
+            0%,
+            100% {
+                box-shadow: 0 0 20px rgba(0, 212, 255, 0.15);
+            }
+
+            50% {
+                box-shadow: 0 0 40px rgba(0, 212, 255, 0.3);
+            }
+        }
+
+        @keyframes gradient-shift {
+            0% {
+                background-position: 0% 50%;
+            }
+
+            50% {
+                background-position: 100% 50%;
+            }
+
+            100% {
+                background-position: 0% 50%;
+            }
+        }
+
+        @keyframes scan-line {
+            0% {
+                transform: translateY(-100%);
+            }
+
+            100% {
+                transform: translateY(100vh);
+            }
+        }
+
+        @keyframes counter {
+            from {
+                opacity: 0;
+                transform: scale(0.5);
+            }
+
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        .animate-fade-up {
+            animation: fadeUp 0.8s ease-out forwards;
+        }
+
+        .animate-fade-up-delay {
+            animation: fadeUp 0.8s ease-out 0.2s forwards;
+            opacity: 0;
+        }
+
+        .animate-fade-up-delay2 {
+            animation: fadeUp 0.8s ease-out 0.4s forwards;
+            opacity: 0;
+        }
+
+        .animate-fade-up-delay3 {
+            animation: fadeUp 0.8s ease-out 0.6s forwards;
+            opacity: 0;
+        }
+
+        .animate-float {
+            animation: float 4s ease-in-out infinite;
+        }
+
+        .animate-pulse-glow {
+            animation: pulse-glow 3s ease-in-out infinite;
+        }
+
+        .animate-counter {
+            animation: counter 0.5s ease-out forwards;
+        }
+
+        .gradient-text {
+            background: linear-gradient(135deg, #00d4ff, #a855f7, #00ff88);
+            background-size: 200% 200%;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            animation: gradient-shift 4s ease infinite;
+        }
+
+        .feature-card {
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .feature-card:hover {
+            transform: translateY(-8px);
+            border-color: rgba(0, 212, 255, 0.4);
+            box-shadow: 0 20px 40px rgba(0, 212, 255, 0.1);
+        }
+
+        .cta-btn {
+            position: relative;
+            overflow: hidden;
+        }
+
+        .cta-btn::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 50%;
+            transition: width 0.6s, height 0.6s, top 0.6s, left 0.6s;
+        }
+
+        .cta-btn:hover::after {
+            width: 300px;
+            height: 300px;
+            top: -100px;
+            left: -50px;
+        }
+
+        /* Scan Line Effect */
+        .scan-line {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, #00d4ff, transparent);
+            opacity: 0.3;
+            animation: scan-line 8s linear infinite;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        /* Particle Canvas */
+        #particles {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        /* Stat counter */
+        .stat-value {
+            font-variant-numeric: tabular-nums;
+        }
+    </style>
+</head>
+
+<body class="font-sans antialiased">
+    <!-- Scan Line Effect -->
+    <div class="scan-line"></div>
+
+    <!-- Particle Background -->
+    <canvas id="particles"></canvas>
+
+    <!-- Navbar -->
+    <nav class="border-b border-gray-800 bg-bg-secondary/80 backdrop-blur-lg fixed w-full z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <div class="flex items-center gap-3">
+                    <div
+                        class="w-9 h-9 rounded-lg bg-accent-cyan/10 flex items-center justify-center animate-pulse-glow">
+                        <i class="fa-solid fa-shield-halved text-accent-cyan text-lg"></i>
+                    </div>
+                    <span class="text-xl font-bold tracking-tight">Threat<span
+                            class="text-accent-cyan">Pulse</span></span>
+                </div>
+                <div class="hidden md:flex items-center space-x-2 mr-4">
+                    <select id="langSelector"
+                        class="bg-transparent text-text-muted text-sm border-none focus:outline-none focus:ring-0 mr-2 cursor-pointer">
+                        <option value="en">EN</option>
+                        <option value="es">ES</option>
+                        <option value="fr">FR</option>
+                    </select>
+                    <button id="themeToggle"
+                        class="w-10 h-10 rounded-full bg-white/5 hover:bg-white/10 flex items-center justify-center text-text-muted hover:text-text-main transition border border-gray-700/50">
+                        <i id="themeIcon" class="fa-solid fa-moon"></i>
+                    </button>
+                    <a href="./index.html" class="px-3 py-2 rounded-md text-sm font-medium text-text-main bg-white/10"
+                        data-i18n="nav_home">Home</a>
+                    <a href="./scan_url.html"
+                        class="px-3 py-2 rounded-md text-sm font-medium text-text-muted hover:text-text-main hover:bg-white/5 transition"
+                        data-i18n="nav_url_scanner">URL Scanner</a>
+                    <a href="./scan_file.html"
+                        class="px-3 py-2 rounded-md text-sm font-medium text-text-muted hover:text-text-main hover:bg-white/5 transition"
+                        data-i18n="nav_file_analyzer">File Analyzer</a>
+                    <a href="./dashboard.html"
+                        class="px-3 py-2 rounded-md text-sm font-medium text-text-muted hover:text-text-main hover:bg-white/5 transition"
+                        data-i18n="nav_live_map">Live Map</a>
+                    <a href="./teams.html"
+                        class="px-3 py-2 rounded-md text-sm font-medium text-text-muted hover:text-text-main hover:bg-white/5 transition"
+                        data-i18n="nav_teams">Teams</a>
+                </div>
+                <!-- Mobile Menu Button -->
+                <div class="flex items-center md:hidden gap-3">
+                    <select id="langSelectorMobile"
+                        class="bg-transparent text-text-muted text-sm border-none focus:outline-none focus:ring-0 cursor-pointer">
+                        <option value="en">EN</option>
+                        <option value="es">ES</option>
+                        <option value="fr">FR</option>
+                    </select>
+                    <button id="themeToggleMobile"
+                        class="w-8 h-8 rounded-full bg-white/5 flex items-center justify-center text-text-muted border border-gray-700/50">
+                        <i id="themeIconMobile" class="fa-solid fa-moon text-sm"></i>
+                    </button>
+                    <button onclick="document.getElementById('mobileMenu').classList.toggle('hidden')"
+                        class="text-text-muted hover:text-text-main">
+                        <i class="fa-solid fa-bars text-xl"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+        <!-- Mobile Menu -->
+        <div id="mobileMenu" class="hidden md:hidden border-t border-gray-800 bg-bg-secondary px-4 py-3 space-y-2">
+            <a href="./index.html" class="block px-3 py-2 rounded-md text-sm font-medium text-text-main bg-white/10"
+                data-i18n="nav_home">Home</a>
+            <a href="./scan_url.html" class="block px-3 py-2 rounded-md text-sm text-text-muted hover:text-text-main"
+                data-i18n="nav_url_scanner">URL Scanner</a>
+            <a href="./scan_file.html" class="block px-3 py-2 rounded-md text-sm text-text-muted hover:text-text-main"
+                data-i18n="nav_file_analyzer">File Analyzer</a>
+            <a href="./dashboard.html" class="block px-3 py-2 rounded-md text-sm text-text-muted hover:text-text-main"
+                data-i18n="nav_live_map">Live Map</a>
+            <a href="./teams.html" class="block px-3 py-2 rounded-md text-sm text-text-muted hover:text-text-main"
+                data-i18n="nav_teams">Teams</a>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section class="relative pt-32 pb-16 sm:pt-44 sm:pb-24 z-10">
+        <!-- Glow Orbs -->
+        <div class="absolute inset-0 overflow-hidden pointer-events-none">
+            <div
+                class="absolute w-[500px] h-[500px] bg-cyan-500/5 rounded-full blur-[100px] -top-32 -left-32 animate-float">
+            </div>
+            <div class="absolute w-[400px] h-[400px] bg-purple-500/5 rounded-full blur-[100px] -bottom-32 -right-32"
+                style="animation: float 5s ease-in-out infinite 1s;"></div>
+            <div class="absolute w-[300px] h-[300px] bg-green-500/3 rounded-full blur-[80px] top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2"
+                style="animation: float 6s ease-in-out infinite 2s;"></div>
+        </div>
+
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center relative">
+            <!-- Badge -->
+            <div
+                class="animate-fade-up inline-flex items-center gap-2 bg-accent-cyan/10 border border-accent-cyan/20 text-accent-cyan text-xs font-semibold px-4 py-1.5 rounded-full mb-8">
+                <span class="w-2 h-2 bg-accent-cyan rounded-full animate-pulse"></span>
+                AI-Powered Security Platform
+            </div>
+
+            <h1
+                class="animate-fade-up text-4xl sm:text-6xl lg:text-7xl font-extrabold tracking-tight mb-6 leading-tight">
+                <span data-i18n="hero_title_unified">Unified</span> <span class="gradient-text"><span
+                        data-i18n="hero_title_cyber">Cyber</span> <span
+                        data-i18n="hero_title_threat">Threat</span></span><br><span
+                    data-i18n="hero_title_intel">Intelligence Platform</span>
+            </h1>
+
+            <p class="animate-fade-up-delay text-lg sm:text-xl text-gray-400 max-w-3xl mx-auto leading-relaxed"
+                data-i18n="hero_subtitle">
+                Scan URLs for vulnerabilities, analyze files for malware, and visualize global attacks in real-time.
+            </p>
+
+            <div class="animate-fade-up-delay2 mt-10 flex flex-col sm:flex-row justify-center gap-4">
+                <a href="./scan_url.html"
+                    class="cta-btn px-8 py-3.5 rounded-xl bg-accent-cyan text-gray-900 font-bold hover:bg-cyan-400 transition shadow-[0_0_30px_rgba(0,212,255,0.25)] flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-crosshairs"></i> <span data-i18n="btn_start_url_scan">Start URL Scan</span>
+                </a>
+                <a href="./scan_file.html"
+                    class="cta-btn px-8 py-3.5 rounded-xl bg-white/5 border border-gray-700 hover:border-accent-cyan/50 hover:bg-white/10 transition font-semibold flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-file-shield"></i> <span data-i18n="btn_analyze_file">Analyze File</span>
+                </a>
+                <a href="./dashboard.html"
+                    class="cta-btn px-8 py-3.5 rounded-xl bg-white/5 border border-gray-700 hover:border-purple-500/50 hover:bg-white/10 transition font-semibold flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-satellite-dish"></i> <span data-i18n="btn_live_attack_map">Live Attack
+                        Map</span>
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Stats Banner -->
+    <section class="relative z-10 py-8 border-y border-gray-800/50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-6 text-center">
+                <div class="animate-fade-up-delay">
+                    <div class="stat-value text-3xl font-bold text-accent-cyan" data-target="12847">0</div>
+                    <div class="text-xs text-gray-500 uppercase tracking-wider mt-1" data-i18n="stat_urls_scanned">URLs
+                        Scanned</div>
+                </div>
+                <div class="animate-fade-up-delay2">
+                    <div class="stat-value text-3xl font-bold text-accent-green" data-target="3241">0</div>
+                    <div class="text-xs text-gray-500 uppercase tracking-wider mt-1" data-i18n="stat_threats_detected">
+                        Threats Detected</div>
+                </div>
+                <div class="animate-fade-up-delay2">
+                    <div class="stat-value text-3xl font-bold text-accent-purple" data-target="891">0</div>
+                    <div class="text-xs text-gray-500 uppercase tracking-wider mt-1" data-i18n="stat_files_analyzed">
+                        Files Analyzed</div>
+                </div>
+                <div class="animate-fade-up-delay3">
+                    <div class="stat-value text-3xl font-bold text-yellow-500" data-target="99">0</div>
+                    <div class="text-xs text-gray-500 uppercase tracking-wider mt-1" data-i18n="stat_uptime">Uptime %
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Features Grid -->
+    <section class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20">
+        <div class="text-center mb-16">
+            <h2 class="text-3xl sm:text-4xl font-bold mb-4">Enterprise-Grade <span class="text-accent-cyan">Security
+                    Tools</span></h2>
+            <p class="text-gray-400 max-w-2xl mx-auto">Four integrated modules working together to give you complete
+                threat visibility.</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            <!-- Feature 1 -->
+            <a href="./scan_url.html" class="feature-card glass-panel p-6 rounded-2xl group cursor-pointer block">
+                <div
+                    class="w-14 h-14 rounded-xl bg-accent-cyan/10 flex items-center justify-center mb-5 group-hover:bg-accent-cyan/20 transition">
+                    <i class="fa-solid fa-globe text-accent-cyan text-2xl"></i>
+                </div>
+                <h3 class="text-lg font-bold mb-2 group-hover:text-accent-cyan transition">URL Scanner</h3>
+                <p class="text-gray-400 text-sm leading-relaxed">Deep scan for SSL issues, missing security headers,
+                    open ports, and exposed sensitive files.</p>
+                <div
+                    class="mt-4 text-accent-cyan text-xs font-semibold flex items-center gap-1 opacity-0 group-hover:opacity-100 transition">
+                    Launch Module <i class="fa-solid fa-arrow-right"></i>
+                </div>
+            </a>
+
+            <!-- Feature 2 -->
+            <a href="./scan_file.html" class="feature-card glass-panel p-6 rounded-2xl group cursor-pointer block">
+                <div
+                    class="w-14 h-14 rounded-xl bg-purple-500/10 flex items-center justify-center mb-5 group-hover:bg-purple-500/20 transition">
+                    <i class="fa-solid fa-file-code text-purple-400 text-2xl"></i>
+                </div>
+                <h3 class="text-lg font-bold mb-2 group-hover:text-purple-400 transition">File Analyzer</h3>
+                <p class="text-gray-400 text-sm leading-relaxed">Hash files and check against 70+ antivirus engines via
+                    VirusTotal + YARA rule matching.</p>
+                <div
+                    class="mt-4 text-purple-400 text-xs font-semibold flex items-center gap-1 opacity-0 group-hover:opacity-100 transition">
+                    Launch Module <i class="fa-solid fa-arrow-right"></i>
+                </div>
+            </a>
+
+            <!-- Feature 3 -->
+            <a href="./dashboard.html" class="feature-card glass-panel p-6 rounded-2xl group cursor-pointer block">
+                <div
+                    class="w-14 h-14 rounded-xl bg-red-500/10 flex items-center justify-center mb-5 group-hover:bg-red-500/20 transition">
+                    <i class="fa-solid fa-map-location-dot text-red-500 text-2xl"></i>
+                </div>
+                <h3 class="text-lg font-bold mb-2 group-hover:text-red-400 transition">Live Attack Map</h3>
+                <p class="text-gray-400 text-sm leading-relaxed">Real-time WebSocket feed visualizing global cyber
+                    attacks on an interactive Leaflet map.</p>
+                <div
+                    class="mt-4 text-red-400 text-xs font-semibold flex items-center gap-1 opacity-0 group-hover:opacity-100 transition">
+                    Launch Module <i class="fa-solid fa-arrow-right"></i>
+                </div>
+            </a>
+
+            <!-- Feature 4 -->
+            <div class="feature-card glass-panel p-6 rounded-2xl group">
+                <div
+                    class="w-14 h-14 rounded-xl bg-yellow-500/10 flex items-center justify-center mb-5 group-hover:bg-yellow-500/20 transition">
+                    <i class="fa-solid fa-robot text-yellow-500 text-2xl"></i>
+                </div>
+                <h3 class="text-lg font-bold mb-2 group-hover:text-yellow-400 transition">AI Explainer</h3>
+                <p class="text-gray-400 text-sm leading-relaxed">Google Gemini translates complex scan results into
+                    actionable, plain-English explanations.</p>
+                <div
+                    class="mt-4 text-yellow-400 text-xs font-semibold flex items-center gap-1 opacity-0 group-hover:opacity-100 transition">
+                    Built-in <i class="fa-solid fa-sparkles"></i>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- CTA Section -->
+    <section class="relative z-10 py-20">
+        <div class="max-w-4xl mx-auto px-4 text-center">
+            <div class="glass-panel rounded-3xl p-12 animate-pulse-glow">
+                <h2 class="text-3xl font-bold mb-4">Ready to Secure Your Assets?</h2>
+                <p class="text-gray-400 mb-8 max-w-xl mx-auto">Start scanning in seconds. No complex setup. Just paste a
+                    URL or upload a file.</p>
+                <div class="flex flex-col sm:flex-row justify-center gap-4">
+                    <a href="./scan_url.html"
+                        class="cta-btn px-8 py-3.5 rounded-xl bg-accent-cyan text-gray-900 font-bold hover:bg-cyan-400 transition shadow-[0_0_30px_rgba(0,212,255,0.25)]">
+                        Get Started Free
+                    </a>
+                    <a href="./login.html"
+                        class="cta-btn px-8 py-3.5 rounded-xl border border-gray-600 hover:border-accent-cyan transition font-semibold">
+                        <i class="fa-solid fa-right-to-bracket mr-2"></i> Sign In
+                    </a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="relative z-10 border-t border-gray-800/50 py-10">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-col md:flex-row justify-between items-center gap-6">
+                <div class="flex items-center gap-3">
+                    <i class="fa-solid fa-shield-halved text-accent-cyan"></i>
+                    <span class="font-bold">Threat<span class="text-accent-cyan">Pulse</span></span>
+                    <span class="text-gray-600 text-sm ml-2">v1.0</span>
+                </div>
+                <div class="flex gap-6 text-sm text-gray-500">
+                    <a href="./scan_url.html" class="hover:text-white transition">URL Scanner</a>
+                    <a href="./scan_file.html" class="hover:text-white transition">File Analyzer</a>
+                    <a href="./dashboard.html" class="hover:text-white transition">Live Map</a>
+                    <a href="./login.html" class="hover:text-white transition">Login</a>
+                </div>
+                <div class="text-xs text-gray-600">
+                    &copy; 2026 ThreatPulse. Built with FastAPI.
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <script src="./static/js/auth.js"></script>
+    <script src="./static/js/i18n.js"></script>
+    <script src="./static/js/theme.js"></script>
+    <script>
+        // Particle Background
+        const canvas = document.getElementById('particles');
+        const ctx = canvas.getContext('2d');
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        const particles = [];
+        const PARTICLE_COUNT = 60;
+
+        for (let i = 0; i < PARTICLE_COUNT; i++) {
+            particles.push({
+                x: Math.random() * canvas.width,
+                y: Math.random() * canvas.height,
+                vx: (Math.random() - 0.5) * 0.3,
+                vy: (Math.random() - 0.5) * 0.3,
+                size: Math.random() * 1.5 + 0.5,
+                opacity: Math.random() * 0.3 + 0.1
+            });
+        }
+
+        function animateParticles() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            particles.forEach(p => {
+                p.x += p.vx;
+                p.y += p.vy;
+                if (p.x < 0) p.x = canvas.width;
+                if (p.x > canvas.width) p.x = 0;
+                if (p.y < 0) p.y = canvas.height;
+                if (p.y > canvas.height) p.y = 0;
+
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                ctx.fillStyle = `rgba(0, 212, 255, ${p.opacity})`;
+                ctx.fill();
+            });
+
+            // Draw connections
+            for (let i = 0; i < particles.length; i++) {
+                for (let j = i + 1; j < particles.length; j++) {
+                    const dx = particles[i].x - particles[j].x;
+                    const dy = particles[i].y - particles[j].y;
+                    const dist = Math.sqrt(dx * dx + dy * dy);
+                    if (dist < 120) {
+                        ctx.beginPath();
+                        ctx.moveTo(particles[i].x, particles[i].y);
+                        ctx.lineTo(particles[j].x, particles[j].y);
+                        ctx.strokeStyle = `rgba(0, 212, 255, ${0.05 * (1 - dist / 120)})`;
+                        ctx.lineWidth = 0.5;
+                        ctx.stroke();
+                    }
+                }
+            }
+            requestAnimationFrame(animateParticles);
+        }
+        animateParticles();
+
+        window.addEventListener('resize', () => {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        });
+
+        // Animated Counters
+        const counters = document.querySelectorAll('.stat-value[data-target]');
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    const el = entry.target;
+                    const target = parseInt(el.dataset.target);
+                    let current = 0;
+                    const increment = target / 60;
+                    const timer = setInterval(() => {
+                        current += increment;
+                        if (current >= target) {
+                            el.textContent = target.toLocaleString();
+                            clearInterval(timer);
+                        } else {
+                            el.textContent = Math.floor(current).toLocaleString();
+                        }
+                    }, 20);
+                    observer.unobserve(el);
+                }
+            });
+        }, { threshold: 0.5 });
+        counters.forEach(c => observer.observe(c));
+    </script>
+</body>
+
+</html>

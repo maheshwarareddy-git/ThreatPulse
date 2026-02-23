@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Scan History | ThreatPulse</title>
+    <meta name="description" content="View your past URL and file scan history with detailed risk analysis results.">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono&display=swap"
+        rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        bg: {
+                            primary: 'var(--bg-primary)',
+                            secondary: 'var(--bg-secondary)',
+                            card: 'var(--bg-card)'
+                        },
+                        text: {
+                            main: 'var(--text-main)',
+                            muted: 'var(--text-muted)'
+                        },
+                        accent: { cyan: '#00d4ff', green: '#00ff88', red: '#ff4444' }
+                    },
+                    fontFamily: { sans: ['Inter', 'sans-serif'], mono: ['JetBrains Mono', 'monospace'] }
+                }
+            }
+        }
+    </script>
+    <style>
+        :root {
+            --bg-primary: #0a0e1a;
+            --bg-secondary: #111827;
+            --bg-card: #1f2937;
+            --text-main: #f9fafb;
+            --text-muted: #9ca3af;
+            --glass-bg: rgba(31, 41, 55, 0.6);
+            --glass-border: rgba(255, 255, 255, 0.08);
+        }
+
+        .light {
+            --bg-primary: #f8fafc;
+            --bg-secondary: #ffffff;
+            --bg-card: #ffffff;
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+            --glass-bg: rgba(255, 255, 255, 0.85);
+            --glass-border: rgba(0, 0, 0, 0.1);
+        }
+
+        body {
+            background-color: var(--bg-primary);
+            color: var(--text-main);
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+
+        .glass-panel {
+            background: var(--glass-bg);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--glass-border);
+            transition: background 0.3s ease, border-color 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .animate-fade-in {
+            animation: fadeIn 0.4s ease-out forwards;
+        }
+
+        @keyframes slideDown {
+            from {
+                max-height: 0;
+                opacity: 0;
+            }
+
+            to {
+                max-height: 800px;
+                opacity: 1;
+            }
+        }
+
+        .slide-down {
+            animation: slideDown 0.35s ease-out forwards;
+            overflow: hidden;
+        }
+
+        .history-row {
+            transition: background 0.2s, transform 0.2s;
+        }
+
+        .history-row:hover {
+            background: rgba(0, 212, 255, 0.04);
+        }
+
+        .risk-badge {
+            font-size: 0.7rem;
+            font-weight: 700;
+            padding: 2px 10px;
+            border-radius: 9999px;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+    </style>
+</head>
+
+<body class="min-h-screen flex flex-col">
+    <!-- Navbar -->
+    <nav class="border-b border-gray-800 bg-bg-secondary/80 backdrop-blur-lg fixed w-full z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <a href="./" class="flex items-center gap-3">
+                    <i class="fa-solid fa-shield-halved text-accent-cyan text-xl"></i>
+                    <span class="text-lg font-bold">Threat<span class="text-accent-cyan">Pulse</span></span>
+                </a>
+                <div class="hidden md:flex items-center space-x-2">
+                    <select id="langSelector"
+                        class="bg-transparent text-text-muted text-sm border-none focus:outline-none focus:ring-0 mr-2 cursor-pointer">
+                        <option value="en">EN</option>
+                        <option value="es">ES</option>
+                        <option value="fr">FR</option>
+                    </select>
+                    <button id="themeToggle"
+                        class="w-10 h-10 rounded-full bg-white/5 hover:bg-white/10 flex items-center justify-center text-text-muted hover:text-text-main transition border border-gray-700/50 mr-2">
+                        <i id="themeIcon" class="fa-solid fa-moon"></i>
+                    </button>
+                    <a href="./" class="text-text-muted hover:text-text-main px-3 py-2 rounded-md text-sm transition"
+                        data-i18n="nav_home">Home</a>
+                    <a href="./scan_url.html"
+                        class="text-text-muted hover:text-text-main px-3 py-2 rounded-md text-sm transition"
+                        data-i18n="nav_url_scanner">URL Scanner</a>
+                    <a href="./scan_file.html"
+                        class="text-text-muted hover:text-text-main px-3 py-2 rounded-md text-sm transition"
+                        data-i18n="nav_file_analyzer">File Analyzer</a>
+                    <a href="./dashboard.html"
+                        class="text-text-muted hover:text-text-main px-3 py-2 rounded-md text-sm transition"
+                        data-i18n="nav_live_map">Live Map</a>
+                    <a href="./history.html" class="text-text-main bg-white/10 px-3 py-2 rounded-md text-sm"
+                        data-i18n="nav_history">History</a>
+                </div>
+                <div class="flex items-center md:hidden gap-3">
+                    <select id="langSelectorMobile"
+                        class="bg-transparent text-text-muted text-sm border-none focus:outline-none focus:ring-0 cursor-pointer">
+                        <option value="en">EN</option>
+                        <option value="es">ES</option>
+                        <option value="fr">FR</option>
+                    </select>
+                    <button id="themeToggleMobile"
+                        class="w-8 h-8 rounded-full bg-white/5 flex items-center justify-center text-text-muted border border-gray-700/50">
+                        <i id="themeIconMobile" class="fa-solid fa-moon text-sm"></i>
+                    </button>
+                    <button onclick="document.getElementById('mobileMenu').classList.toggle('hidden')"
+                        class="text-text-muted hover:text-text-main">
+                        <i class="fa-solid fa-bars text-xl"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+        <div id="mobileMenu" class="hidden md:hidden border-t border-gray-800 bg-bg-secondary px-4 py-3 space-y-2">
+            <a href="./" class="block px-3 py-2 rounded-md text-sm text-text-muted hover:text-text-main"
+                data-i18n="nav_home">Home</a>
+            <a href="./scan_url.html" class="block px-3 py-2 rounded-md text-sm text-text-muted hover:text-text-main"
+                data-i18n="nav_url_scanner">URL Scanner</a>
+            <a href="./scan_file.html" class="block px-3 py-2 rounded-md text-sm text-text-muted hover:text-text-main"
+                data-i18n="nav_file_analyzer">File Analyzer</a>
+            <a href="./dashboard.html" class="block px-3 py-2 rounded-md text-sm text-text-muted hover:text-text-main"
+                data-i18n="nav_live_map">Live Map</a>
+            <a href="./history.html" class="block px-3 py-2 rounded-md text-sm text-text-main bg-white/10"
+                data-i18n="nav_history">History</a>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="flex-grow pt-24 px-4 sm:px-6 lg:px-8 pb-10">
+        <div class="max-w-5xl mx-auto">
+
+            <!-- Header -->
+            <div
+                class="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-8 gap-4 animate-fade-in">
+                <div>
+                    <h1 class="text-3xl font-bold">Scan <span class="text-accent-cyan">History</span></h1>
+                    <p class="text-gray-400 text-sm mt-1">Your past URL and file scan results</p>
+                </div>
+                <div class="flex items-center gap-3">
+                    <!-- Filter Dropdown -->
+                    <select id="orgFilter"
+                        class="bg-bg-card border border-gray-700 text-gray-300 text-sm rounded-lg px-3 py-2 text-ellipsis max-w-48 appearance-none focus:outline-none focus:border-accent-cyan transition">
+                        <option value="">Personal Scans</option>
+                    </select>
+                    <select id="filterType"
+                        class="bg-bg-card border border-gray-700 text-gray-300 text-sm rounded-lg px-3 py-2 focus:outline-none focus:border-accent-cyan transition">
+                        <option value="">All Scans</option>
+                        <option value="url">URL Scans</option>
+                        <option value="file">File Scans</option>
+                    </select>
+                    <button onclick="loadHistory()"
+                        class="bg-accent-cyan/10 text-accent-cyan px-4 py-2 rounded-lg text-sm font-semibold hover:bg-accent-cyan/20 transition flex items-center gap-2">
+                        <i class="fa-solid fa-arrows-rotate"></i> Refresh
+                    </button>
+                </div>
+            </div>
+
+            <!-- Loading State -->
+            <div id="loadingState" class="hidden text-center py-20">
+                <i class="fa-solid fa-circle-notch fa-spin text-accent-cyan text-3xl"></i>
+                <p class="text-gray-400 mt-4">Loading your scan history...</p>
+            </div>
+
+            <!-- Login Required State -->
+            <div id="loginRequired" class="hidden">
+                <div class="glass-panel rounded-2xl p-12 text-center">
+                    <i class="fa-solid fa-lock text-gray-600 text-5xl mb-4"></i>
+                    <h2 class="text-xl font-bold mb-2">Login Required</h2>
+                    <p class="text-gray-400 mb-6">You need to be signed in to view your scan history.</p>
+                    <a href="./login.html"
+                        class="inline-flex items-center gap-2 bg-accent-cyan text-gray-900 font-bold px-6 py-3 rounded-lg hover:bg-cyan-400 transition shadow-[0_0_15px_rgba(0,212,255,0.3)]">
+                        <i class="fa-solid fa-right-to-bracket"></i> Sign In
+                    </a>
+                </div>
+            </div>
+
+            <!-- Empty State -->
+            <div id="emptyState" class="hidden">
+                <div class="glass-panel rounded-2xl p-12 text-center">
+                    <i class="fa-solid fa-clock-rotate-left text-gray-600 text-5xl mb-4"></i>
+                    <h2 class="text-xl font-bold mb-2">No Scans Yet</h2>
+                    <p class="text-gray-400 mb-6">Run your first scan to see it appear here.</p>
+                    <div class="flex justify-center gap-4">
+                        <a href="./scan_url.html"
+                            class="inline-flex items-center gap-2 bg-accent-cyan text-gray-900 font-bold px-5 py-2.5 rounded-lg hover:bg-cyan-400 transition text-sm">
+                            <i class="fa-solid fa-globe"></i> Scan URL
+                        </a>
+                        <a href="./scan_file.html"
+                            class="inline-flex items-center gap-2 bg-white/10 text-white font-semibold px-5 py-2.5 rounded-lg hover:bg-white/20 transition text-sm">
+                            <i class="fa-solid fa-file-shield"></i> Scan File
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Scan History Table -->
+            <div id="historyContainer" class="hidden">
+                <div class="glass-panel rounded-xl overflow-hidden animate-fade-in">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-sm">
+                            <thead class="bg-gray-800/50 text-gray-400 uppercase text-xs tracking-wider">
+                                <tr>
+                                    <th class="py-3 px-4">Type</th>
+                                    <th class="py-3 px-4">Target</th>
+                                    <th class="py-3 px-4">Risk</th>
+                                    <th class="py-3 px-4">Date</th>
+                                    <th class="py-3 px-4 text-right">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="historyTableBody">
+                                <!-- Rows injected via JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Pagination -->
+                <div class="flex items-center justify-between mt-6">
+                    <p id="pageInfo" class="text-gray-500 text-sm"></p>
+                    <div class="flex gap-2">
+                        <button id="prevBtn" onclick="changePage(-1)"
+                            class="bg-white/5 text-gray-400 px-4 py-2 rounded-lg text-sm hover:bg-white/10 transition disabled:opacity-30 disabled:cursor-not-allowed">
+                            <i class="fa-solid fa-chevron-left mr-1"></i> Previous
+                        </button>
+                        <button id="nextBtn" onclick="changePage(1)"
+                            class="bg-white/5 text-gray-400 px-4 py-2 rounded-lg text-sm hover:bg-white/10 transition disabled:opacity-30 disabled:cursor-not-allowed">
+                            Next <i class="fa-solid fa-chevron-right ml-1"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Detail Modal -->
+            <div id="detailModal" class="hidden fixed inset-0 z-[100] flex items-center justify-center p-4">
+                <div class="absolute inset-0 bg-black/70 backdrop-blur-sm" onclick="closeDetail()"></div>
+                <div
+                    class="glass-panel rounded-2xl p-6 max-w-2xl w-full max-h-[80vh] overflow-y-auto relative z-10 slide-down">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="text-lg font-bold text-accent-cyan">Scan Detail</h3>
+                        <button onclick="closeDetail()" class="text-gray-400 hover:text-white transition">
+                            <i class="fa-solid fa-xmark text-xl"></i>
+                        </button>
+                    </div>
+                    <div id="detailContent" class="text-sm"></div>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-gray-800 py-6 text-center text-gray-500 text-xs">
+        &copy; 2026 ThreatPulse. Built for cybersecurity intelligence.
+    </footer>
+
+    <script src="./static/js/auth.js"></script>
+    <script src="./static/js/i18n.js"></script>
+    <script src="./static/js/theme.js"></script>
+    <script>
+        const API_BASE = window.location.origin + '/api/v1';
+        let currentPage = 0;
+        const PAGE_SIZE = 15;
+        let totalLoaded = 0;
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const token = localStorage.getItem('tv_token');
+            if (!token) {
+                document.getElementById('loginRequired').classList.remove('hidden');
+                return;
+            }
+
+            // Load organizations for filter
+            fetch(`${API_BASE}/organizations/`, {
+                headers: { 'Authorization': `Bearer ${token}` }
+            }).then(r => r.json()).then(orgs => {
+                const orgSelect = document.getElementById('orgFilter');
+                orgs.forEach(o => {
+                    const opt = document.createElement('option');
+                    opt.value = o.id;
+                    opt.textContent = `Team: ${o.name}`;
+                    orgSelect.appendChild(opt);
+                });
+            }).catch(console.error);
+
+            loadHistory();
+
+            // Filter change triggers reload
+            document.getElementById('filterType').addEventListener('change', () => {
+                currentPage = 0;
+                loadHistory();
+            });
+            document.getElementById('orgFilter').addEventListener('change', () => {
+                currentPage = 0;
+                loadHistory();
+            });
+        });
+
+        async function loadHistory() {
+            const token = localStorage.getItem('tv_token');
+            if (!token) return;
+
+            const filter = document.getElementById('filterType').value;
+            const loading = document.getElementById('loadingState');
+            const container = document.getElementById('historyContainer');
+            const emptyState = document.getElementById('emptyState');
+
+            loading.classList.remove('hidden');
+            container.classList.add('hidden');
+            emptyState.classList.add('hidden');
+
+            try {
+                let url = `${API_BASE}/history?skip=${currentPage * PAGE_SIZE}&limit=${PAGE_SIZE}`;
+                if (filter) url += `&scan_type=${filter}`;
+
+                const orgId = document.getElementById('orgFilter').value;
+                if (orgId) url += `&organization_id=${orgId}`;
+
+                const res = await fetch(url, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+
+                if (res.status === 401 || res.status === 403) {
+                    localStorage.removeItem('tv_token');
+                    document.getElementById('loginRequired').classList.remove('hidden');
+                    loading.classList.add('hidden');
+                    return;
+                }
+
+                if (!res.ok) throw new Error('Failed to load history');
+
+                const data = await res.json();
+                totalLoaded = data.length;
+
+                if (data.length === 0 && currentPage === 0) {
+                    emptyState.classList.remove('hidden');
+                } else {
+                    renderHistory(data);
+                    container.classList.remove('hidden');
+                }
+            } catch (e) {
+                console.error(e);
+            } finally {
+                loading.classList.add('hidden');
+            }
+        }
+
+        function renderHistory(scans) {
+            const tbody = document.getElementById('historyTableBody');
+            tbody.innerHTML = '';
+
+            scans.forEach((scan, i) => {
+                const row = document.createElement('tr');
+                row.className = 'history-row border-t border-gray-800/50';
+                row.style.animationDelay = `${i * 50}ms`;
+                row.classList.add('animate-fade-in');
+
+                const typeIcon = scan.scan_type === 'url'
+                    ? '<i class="fa-solid fa-globe text-accent-cyan"></i>'
+                    : '<i class="fa-solid fa-file-shield text-purple-400"></i>';
+
+                const riskColor = getRiskBadgeColor(scan.risk_score);
+                const date = new Date(scan.created_at).toLocaleString();
+                const truncTarget = scan.target.length > 40
+                    ? scan.target.substring(0, 40) + '...'
+                    : scan.target;
+
+                row.innerHTML = `
+                    <td class="py-3 px-4">${typeIcon} <span class="ml-1 text-xs uppercase text-gray-400">${scan.scan_type}</span></td>
+                    <td class="py-3 px-4 font-mono text-xs">${truncTarget}</td>
+                    <td class="py-3 px-4">
+                        <span class="risk-badge ${riskColor}">${scan.risk_score}/100</span>
+                    </td>
+                    <td class="py-3 px-4 text-gray-400 text-xs whitespace-nowrap">${date}</td>
+                    <td class="py-3 px-4 text-right">
+                        <button onclick='viewDetail(${JSON.stringify(scan).replace(/'/g, "&#39;")})'
+                            class="text-accent-cyan hover:text-cyan-300 mr-3 transition" title="View Details">
+                            <i class="fa-solid fa-eye"></i>
+                        </button>
+                        <button onclick="deleteScan(${scan.id})"
+                            class="text-gray-500 hover:text-red-400 transition" title="Delete">
+                            <i class="fa-solid fa-trash-can"></i>
+                        </button>
+                    </td>
+                `;
+                tbody.appendChild(row);
+            });
+
+            // Pagination controls
+            document.getElementById('prevBtn').disabled = currentPage === 0;
+            document.getElementById('nextBtn').disabled = totalLoaded < PAGE_SIZE;
+            document.getElementById('pageInfo').textContent = `Page ${currentPage + 1}`;
+        }
+
+        function getRiskBadgeColor(score) {
+            if (score < 30) return 'bg-green-900/60 text-green-400 border border-green-700/50';
+            if (score < 60) return 'bg-yellow-900/60 text-yellow-400 border border-yellow-700/50';
+            if (score < 80) return 'bg-orange-900/60 text-orange-400 border border-orange-700/50';
+            return 'bg-red-900/60 text-red-400 border border-red-700/50';
+        }
+
+        function changePage(delta) {
+            currentPage = Math.max(0, currentPage + delta);
+            loadHistory();
+        }
+
+        function viewDetail(scan) {
+            const modal = document.getElementById('detailModal');
+            const content = document.getElementById('detailContent');
+
+            let resultData = {};
+            try { resultData = JSON.parse(scan.result_json); } catch (e) { }
+
+            const date = new Date(scan.created_at).toLocaleString();
+            const riskColor = scan.risk_score > 70 ? 'text-accent-red' : scan.risk_score > 30 ? 'text-yellow-500' : 'text-accent-green';
+
+            content.innerHTML = `
+                <div class="space-y-4">
+                    <div class="grid grid-cols-2 gap-4">
+                        <div class="bg-bg-primary p-3 rounded-lg">
+                            <div class="text-xs text-gray-400 uppercase mb-1">Target</div>
+                            <div class="font-mono text-xs break-all">${scan.target}</div>
+                        </div>
+                        <div class="bg-bg-primary p-3 rounded-lg">
+                            <div class="text-xs text-gray-400 uppercase mb-1">Date</div>
+                            <div class="text-sm">${date}</div>
+                        </div>
+                        <div class="bg-bg-primary p-3 rounded-lg">
+                            <div class="text-xs text-gray-400 uppercase mb-1">Type</div>
+                            <div class="text-sm capitalize">${scan.scan_type} Scan</div>
+                        </div>
+                        <div class="bg-bg-primary p-3 rounded-lg">
+                            <div class="text-xs text-gray-400 uppercase mb-1">Risk Score</div>
+                            <div class="text-2xl font-bold ${riskColor}">${scan.risk_score}<span class="text-sm text-gray-500">/100</span></div>
+                        </div>
+                    </div>
+                    <div class="bg-bg-primary p-4 rounded-lg">
+                        <div class="text-xs text-gray-400 uppercase mb-2">Full Result (JSON)</div>
+                        <pre class="text-xs text-gray-300 font-mono overflow-x-auto max-h-60 whitespace-pre-wrap">${JSON.stringify(resultData, null, 2)}</pre>
+                    </div>
+                    <div class="flex flex-wrap gap-3 pt-2">
+                        <button onclick="downloadPDF('${scan.scan_type}', ${scan.id})"
+                            class="bg-accent-cyan/10 text-accent-cyan px-4 py-2 rounded-lg text-sm font-semibold hover:bg-accent-cyan/20 transition flex items-center gap-2">
+                            <i class="fa-solid fa-file-pdf"></i> Download PDF Report
+                        </button>
+                        <button onclick="exportScan(${scan.id}, 'json')"
+                            class="bg-gray-700/50 text-gray-300 px-4 py-2 rounded-lg text-sm font-semibold hover:bg-gray-600/50 transition flex items-center gap-2">
+                            <i class="fa-solid fa-file-code"></i> JSON
+                        </button>
+                        <button onclick="exportScan(${scan.id}, 'csv')"
+                            class="bg-gray-700/50 text-gray-300 px-4 py-2 rounded-lg text-sm font-semibold hover:bg-gray-600/50 transition flex items-center gap-2">
+                            <i class="fa-solid fa-file-csv"></i> CSV
+                        </button>
+                    </div>
+                </div>
+            `;
+            modal.classList.remove('hidden');
+        }
+
+        function closeDetail() {
+            document.getElementById('detailModal').classList.add('hidden');
+        }
+
+        async function deleteScan(scanId) {
+            if (!confirm('Delete this scan from your history?')) return;
+            const token = localStorage.getItem('tv_token');
+
+            try {
+                const res = await fetch(`${API_BASE}/history/${scanId}`, {
+                    method: 'DELETE',
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                if (res.ok || res.status === 204) {
+                    loadHistory(); // Refresh
+                }
+            } catch (e) {
+                console.error('Delete failed:', e);
+            }
+        }
+
+        async function downloadPDF(scanType, scanId) {
+            // Find the scan data from the table (we re-fetch to get fresh data)
+            const token = localStorage.getItem('tv_token');
+            try {
+                const res = await fetch(`${API_BASE}/history?skip=0&limit=100`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const allScans = await res.json();
+                const scan = allScans.find(s => s.id === scanId);
+                if (!scan) return;
+
+                const resultData = JSON.parse(scan.result_json);
+
+                const pdfRes = await fetch(`${API_BASE}/reports/create`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ scan_type: scanType, data: resultData })
+                });
+
+                if (!pdfRes.ok) throw new Error('PDF generation failed');
+
+                const blob = await pdfRes.blob();
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `ThreatPulse_Report_${scanType}.pdf`;
+                a.click();
+                URL.revokeObjectURL(url);
+            } catch (e) {
+                alert('Failed to generate PDF: ' + e.message);
+            }
+        }
+
+        async function exportScan(scanId, format) {
+            const token = localStorage.getItem('tv_token');
+            try {
+                const res = await fetch(`${API_BASE}/history/${scanId}/export?format=${format}`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                if (!res.ok) throw new Error('Export failed');
+
+                // Get filename from Content-Disposition header if possible
+                let filename = `ThreatPulse_Export_${scanId}.${format}`;
+                const disposition = res.headers.get('Content-Disposition');
+                if (disposition && disposition.indexOf('attachment') !== -1) {
+                    const filenameRegex = /filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/;
+                    const matches = filenameRegex.exec(disposition);
+                    if (matches != null && matches[1]) {
+                        filename = matches[1].replace(/['"]/g, '');
+                    }
+                }
+
+                const blob = await res.blob();
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = filename;
+                a.click();
+                URL.revokeObjectURL(url);
+            } catch (e) {
+                alert('Failed to export: ' + e.message);
+            }
+        }
+
+        // Keyboard shortcut: Escape closes modal
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') closeDetail();
+        });
+    </script>
+</body>
+
+</html>

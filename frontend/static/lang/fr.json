@@ -1,0 +1,20 @@
+{
+    "nav_home": "Accueil",
+    "nav_url_scanner": "Analyseur URL",
+    "nav_file_analyzer": "Analyseur de Fichiers",
+    "nav_live_map": "Carte en Direct",
+    "nav_history": "Historique",
+    "nav_login": "Connexion",
+    "hero_title_unified": "Plateforme",
+    "hero_title_cyber": "Unifiée",
+    "hero_title_threat": "de Renseignement",
+    "hero_title_intel": "sur les Cybermenaces",
+    "hero_subtitle": "Analysez les URL à la recherche de vulnérabilités, les fichiers pour détecter les logiciels malveillants et visualisez les attaques mondiales en temps réel.",
+    "btn_start_url_scan": "Démarrer l'Analyse URL",
+    "btn_analyze_file": "Analyser un Fichier",
+    "btn_live_attack_map": "Carte des Attaques",
+    "stat_urls_scanned": "URLS ANALYSÉES",
+    "stat_threats_detected": "MENACES DÉTECTÉES",
+    "stat_files_analyzed": "FICHIERS ANALYSÉS",
+    "stat_uptime": "DISPONIBILITÉ %"
+}

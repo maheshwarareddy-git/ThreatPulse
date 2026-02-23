@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teams | ThreatPulse</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="/static/css/index.css" rel="stylesheet">
+    <script src="/static/js/tailwind.config.js"></script>
+    <script src="/static/js/theme.js"></script>
+    <script src="/static/js/i18n.js"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        bg: {
+                            primary: 'var(--bg-primary)',
+                            secondary: 'var(--bg-secondary)',
+                            card: 'var(--bg-card)'
+                        },
+                        text: {
+                            main: 'var(--text-main)',
+                            muted: 'var(--text-muted)'
+                        },
+                        accent: { cyan: '#00d4ff', green: '#00ff88', red: '#ff4444', blue: '#3b82f6', purple: '#8b5cf6' }
+                    },
+                    fontFamily: { sans: ['Inter', 'sans-serif'], mono: ['JetBrains Mono', 'monospace'] }
+                }
+            }
+        }
+    </script>
+    <style>
+        :root {
+            --bg-primary: #0a0e1a;
+            --bg-secondary: #111827;
+            --bg-card: #1f2937;
+            --text-main: #f9fafb;
+            --text-muted: #9ca3af;
+            --glass-bg: rgba(31, 41, 55, 0.7);
+            --glass-border: rgba(255, 255, 255, 0.1);
+        }
+
+        .light {
+            --bg-primary: #f8fafc;
+            --bg-secondary: #ffffff;
+            --bg-card: #ffffff;
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+            --glass-bg: rgba(255, 255, 255, 0.85);
+            --glass-border: rgba(0, 0, 0, 0.1);
+        }
+
+        body {
+            background-color: var(--bg-primary);
+            color: var(--text-main);
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+
+        .glass-panel {
+            background: var(--glass-bg);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--glass-border);
+            transition: background 0.3s ease, border-color 0.3s ease;
+        }
+    </style>
+</head>
+
+<body class="bg-bg-primary text-text-main font-sans min-h-screen flex flex-col transition-colors duration-300">
+
+    <!-- Navbar (Simplified for brevity, similar to other pages) -->
+    <nav class="border-b border-gray-800 bg-bg-secondary/50 backdrop-blur-md sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16 items-center">
+                <div class="flex items-center space-x-3">
+                    <div
+                        class="w-8 h-8 rounded bg-gradient-to-br from-accent-blue to-accent-purple flex items-center justify-center">
+                        <i class="fas fa-shield-halved text-white text-sm"></i>
+                    </div>
+                    <span class="text-xl font-bold tracking-tight">Threat<span
+                            class="text-transparent bg-clip-text bg-gradient-to-r from-accent-blue to-accent-cyan">Pulse</span></span>
+                </div>
+                <div class="hidden md:flex space-x-6">
+                    <a href="./index.html"
+                        class="text-text-muted hover:text-text-main transition-colors text-sm font-medium"
+                        data-i18n="nav_home">Home</a>
+                    <a href="./dashboard.html"
+                        class="text-text-muted hover:text-text-main transition-colors text-sm font-medium"
+                        data-i18n="nav_dashboard">Dashboard</a>
+                    <a href="./teams.html"
+                        class="text-text-main transition-colors text-sm font-medium border-b-2 border-accent-blue pb-1"
+                        data-i18n="nav_teams">Teams</a>
+                </div>
+                <!-- ... theme and config ... -->
+            </div>
+        </div>
+    </nav>
+
+    <main class="flex-grow max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full">
+        <div class="flex justify-between items-center mb-8">
+            <div>
+                <h1 class="text-3xl font-bold tracking-tight mb-2">Team Management</h1>
+                <p class="text-text-muted">Create organizations, invite team members, and collaborate on threat
+                    intelligence.</p>
+            </div>
+            <button onclick="document.getElementById('createTeamModal').classList.remove('hidden')"
+                class="bg-gradient-to-r from-accent-blue to-accent-cyan text-white px-4 py-2 rounded-lg text-sm font-medium hover:opacity-90 transition-opacity flex items-center shadow-lg shadow-accent-blue/20">
+                <i class="fas fa-plus mr-2"></i> Create Team
+            </button>
+        </div>
+
+        <div id="errorBanner"
+            class="hidden mb-6 bg-red-500/10 border border-red-500/50 text-red-500 px-4 py-3 rounded flex items-center">
+            <i class="fas fa-exclamation-triangle mr-2"></i>
+            <span id="errorMessage">Error</span>
+        </div>
+
+        <!-- Teams Grid -->
+        <div id="teamsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
+            <!-- Teams will be dynamically inserted here -->
+            <div class="col-span-full text-center py-12 text-text-muted hidden" id="emptyState">
+                <i class="fas fa-users-slash text-4xl mb-3 opacity-50"></i>
+                <p>You haven't joined any teams yet.</p>
+            </div>
+        </div>
+
+        <!-- Team Details Section (Hidden by default) -->
+        <div id="teamDetailsSection" class="hidden bg-bg-card rounded-xl border border-gray-800/50 p-6 shadow-xl">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-xl font-bold" id="detailTeamName">Team Details</h2>
+                <button onclick="document.getElementById('inviteMemberModal').classList.remove('hidden')"
+                    class="text-sm bg-bg-secondary hover:bg-gray-700 text-white px-3 py-1.5 rounded transition-colors border border-gray-700">
+                    <i class="fas fa-user-plus mr-1"></i> Invite Member
+                </button>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm text-left">
+                    <thead class="text-xs text-text-muted uppercase bg-bg-secondary border-b border-gray-800">
+                        <tr>
+                            <th class="px-4 py-3 font-medium">User ID</th>
+                            <th class="px-4 py-3 font-medium">Role</th>
+                            <th class="px-4 py-3 font-medium">Joined</th>
+                        </tr>
+                    </thead>
+                    <tbody id="membersTableBody" class="divide-y divide-gray-800">
+                        <!-- Members inserted here -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Create Team Modal -->
+    <div id="createTeamModal"
+        class="hidden fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center">
+        <div class="bg-bg-card border border-gray-800/50 rounded-xl p-6 w-full max-w-md shadow-2xl">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-lg font-bold">Create New Team</h3>
+                <button onclick="document.getElementById('createTeamModal').classList.add('hidden')"
+                    class="text-text-muted hover:text-text-main"><i class="fas fa-times"></i></button>
+            </div>
+            <form id="createTeamForm">
+                <div class="mb-4">
+                    <label class="block text-sm font-medium text-text-muted mb-1">Team Name</label>
+                    <input type="text" id="teamNameInput" required
+                        class="w-full bg-bg-secondary border border-gray-700 rounded-lg px-3 py-2 text-text-main focus:outline-none focus:border-accent-blue focus:ring-1 focus:ring-accent-blue transition-colors">
+                </div>
+                <div class="mb-6">
+                    <label class="block text-sm font-medium text-text-muted mb-1">Description (Optional)</label>
+                    <input type="text" id="teamDescInput"
+                        class="w-full bg-bg-secondary border border-gray-700 rounded-lg px-3 py-2 text-text-main focus:outline-none focus:border-accent-blue focus:ring-1 focus:ring-accent-blue transition-colors">
+                </div>
+                <div class="flex justify-end space-x-3">
+                    <button type="button" onclick="document.getElementById('createTeamModal').classList.add('hidden')"
+                        class="px-4 py-2 text-sm font-medium text-text-muted hover:text-text-main transition-colors">Cancel</button>
+                    <button type="submit"
+                        class="bg-accent-blue hover:bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors shadow-lg shadow-accent-blue/20">Create
+                        Team</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Invite Member Modal -->
+    <div id="inviteMemberModal"
+        class="hidden fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center">
+        <div class="bg-bg-card border border-gray-800/50 rounded-xl p-6 w-full max-w-md shadow-2xl">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-lg font-bold">Invite Member</h3>
+                <button onclick="document.getElementById('inviteMemberModal').classList.add('hidden')"
+                    class="text-text-muted hover:text-text-main"><i class="fas fa-times"></i></button>
+            </div>
+            <form id="inviteMemberForm">
+                <div class="mb-4">
+                    <label class="block text-sm font-medium text-text-muted mb-1">User Email</label>
+                    <input type="email" id="inviteEmailInput" required
+                        class="w-full bg-bg-secondary border border-gray-700 rounded-lg px-3 py-2 text-text-main focus:outline-none focus:border-accent-blue focus:ring-1 focus:ring-accent-blue transition-colors">
+                </div>
+                <div class="mb-6">
+                    <label class="block text-sm font-medium text-text-muted mb-1">Role</label>
+                    <select id="inviteRoleInput"
+                        class="w-full bg-bg-secondary border border-gray-700 rounded-lg px-3 py-2 text-text-main focus:outline-none focus:border-accent-blue focus:ring-1 focus:ring-accent-blue transition-colors">
+                        <option value="viewer">Viewer</option>
+                        <option value="admin">Admin</option>
+                    </select>
+                </div>
+                <div class="flex justify-end space-x-3">
+                    <button type="button" onclick="document.getElementById('inviteMemberModal').classList.add('hidden')"
+                        class="px-4 py-2 text-sm font-medium text-text-muted hover:text-text-main transition-colors">Cancel</button>
+                    <button type="submit"
+                        class="bg-accent-blue hover:bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors shadow-lg shadow-accent-blue/20">Send
+                        Invite</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="/static/js/auth.js"></script>
+    <script>
+        let currentOrgId = null;
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            if (!isAuthenticated()) {
+                window.location.href = './login.html';
+                return;
+            }
+            await fetchTeams();
+        });
+
+        async function fetchTeams() {
+            try {
+                const response = await fetchWithAuth('/api/v1/organizations/');
+                if (!response.ok) throw new Error("Failed to load teams");
+
+                const teams = await response.json();
+                const grid = document.getElementById('teamsGrid');
+                const empty = document.getElementById('emptyState');
+
+                // Clear existing except empty state
+                Array.from(grid.children).forEach(child => {
+                    if (child.id !== 'emptyState') child.remove();
+                });
+
+                if (teams.length === 0) {
+                    empty.classList.remove('hidden');
+                } else {
+                    empty.classList.add('hidden');
+                    teams.forEach(team => {
+                        const card = document.createElement('div');
+                        card.className = 'bg-bg-card p-5 rounded-xl border border-gray-800 hover:border-accent-blue/50 transition-colors cursor-pointer group shadow-lg';
+                        card.onclick = () => loadTeamDetails(team);
+                        card.innerHTML = `
+                            <div class="flex items-center justify-between mb-3">
+                                <h3 class="font-bold text-lg text-white group-hover:text-accent-blue transition-colors">${team.name}</h3>
+                                <div class="w-8 h-8 rounded-full bg-bg-secondary flex items-center justify-center text-xs font-bold border border-gray-700">
+                                    ${team.name.substring(0, 2).toUpperCase()}
+                                </div>
+                            </div>
+                            <p class="text-sm text-text-muted mb-4">${team.description || 'No description provided'}</p>
+                            <div class="text-xs text-text-muted flex items-center">
+                                <i class="fas fa-calendar-alt mr-1.5 opacity-70"></i> Created ${new Date(team.created_at).toLocaleDateString()}
+                            </div>
+                        `;
+                        grid.appendChild(card);
+                    });
+                }
+            } catch (error) {
+                showError(error.message);
+            }
+        }
+
+        async function loadTeamDetails(team) {
+            currentOrgId = team.id;
+            document.getElementById('detailTeamName').textContent = `${team.name} Members`;
+            document.getElementById('teamDetailsSection').classList.remove('hidden');
+
+            try {
+                const response = await fetchWithAuth(`/api/v1/organizations/${team.id}/members`);
+                if (!response.ok) throw new Error("Failed to load members");
+
+                const members = await response.json();
+                const tbody = document.getElementById('membersTableBody');
+                tbody.innerHTML = '';
+
+                members.forEach(member => {
+                    const row = document.createElement('tr');
+                    row.className = 'hover:bg-bg-secondary/50 transition-colors';
+                    row.innerHTML = `
+                        <td class="px-4 py-3 text-white">User #${member.user_id}</td>
+                        <td class="px-4 py-3">
+                            <span class="px-2 py-1 text-xs font-medium rounded-full ${member.role === 'admin' ? 'bg-accent-purple/10 text-accent-purple border border-accent-purple/20' : 'bg-gray-800 text-gray-400 border border-gray-700'}">
+                                ${member.role.toUpperCase()}
+                            </span>
+                        </td>
+                        <td class="px-4 py-3 text-text-muted text-xs">${new Date(member.created_at).toLocaleDateString()}</td>
+                    `;
+                    tbody.appendChild(row);
+                });
+            } catch (error) {
+                showError(error.message);
+            }
+        }
+
+        document.getElementById('createTeamForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const name = document.getElementById('teamNameInput').value;
+            const description = document.getElementById('teamDescInput').value;
+
+            try {
+                const res = await fetchWithAuth('/api/v1/organizations/', {
+                    method: 'POST',
+                    body: JSON.stringify({ name, description })
+                });
+
+                if (res.ok) {
+                    document.getElementById('createTeamModal').classList.add('hidden');
+                    document.getElementById('createTeamForm').reset();
+                    await fetchTeams();
+                } else {
+                    const data = await res.json();
+                    throw new Error(data.detail || "Failed to create team");
+                }
+            } catch (error) {
+                showError(error.message);
+            }
+        });
+
+        document.getElementById('inviteMemberForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (!currentOrgId) return;
+
+            const email = document.getElementById('inviteEmailInput').value;
+            const role = document.getElementById('inviteRoleInput').value;
+
+            try {
+                const res = await fetchWithAuth(`/api/v1/organizations/${currentOrgId}/members`, {
+                    method: 'POST',
+                    body: JSON.stringify({ email, role })
+                });
+
+                if (res.ok) {
+                    document.getElementById('inviteMemberModal').classList.add('hidden');
+                    document.getElementById('inviteMemberForm').reset();
+                    // Refresh details silently by simulating click on current team
+                    fetchWithAuth('/api/v1/organizations/').then(r => r.json()).then(teams => {
+                        const current = teams.find(t => t.id === currentOrgId);
+                        if (current) loadTeamDetails(current);
+                    });
+                } else {
+                    const data = await res.json();
+                    throw new Error(data.detail || "Failed to invite member");
+                }
+            } catch (error) {
+                showError(error.message);
+            }
+        });
+
+        function showError(msg) {
+            const banner = document.getElementById('errorBanner');
+            document.getElementById('errorMessage').textContent = msg;
+            banner.classList.remove('hidden');
+            setTimeout(() => banner.classList.add('hidden'), 5000);
+        }
+    </script>
+</body>
+
+</html>

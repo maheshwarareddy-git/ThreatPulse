@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>File Analyzer | ThreatPulse</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono&display=swap"
+        rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        bg: { primary: '#0a0e1a', secondary: '#111827', card: '#1f2937' },
+                        accent: { cyan: '#00d4ff', green: '#00ff88', red: '#ff4444' }
+                    },
+                    fontFamily: { sans: ['Inter', 'sans-serif'], mono: ['JetBrains Mono', 'monospace'] }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #0a0e1a;
+            color: #f9fafb;
+        }
+
+        .glass-panel {
+            background: rgba(31, 41, 55, 0.7);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .dashed-border {
+            background-image: url("data:image/svg+xml,%3csvg width='100%25' height='100%25' xmlns='http://www.w3.org/2000/svg'%3e%3crect width='100%25' height='100%25' fill='none' rx='20' ry='20' stroke='%23334155FF' stroke-width='2' stroke-dasharray='12%2c 12' stroke-dashoffset='0' stroke-linecap='square'/%3e%3c/svg%3e");
+        }
+    </style>
+</head>
+
+<body class="min-h-screen flex flex-col">
+    <!-- Navbar -->
+    <nav class="border-b border-gray-800 bg-bg-secondary/80 backdrop-blur fixed w-full z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <a href="./" class="flex items-center gap-3">
+                    <i class="fa-solid fa-shield-halved text-accent-cyan text-xl"></i>
+                    <span class="text-lg font-bold">Threat<span class="text-accent-cyan">Pulse</span></span>
+                </a>
+                <div class="hidden md:block space-x-4">
+                    <a href="./" class="text-gray-300 hover:text-white text-sm">Home</a>
+                    <a href="./scan_url.html" class="text-gray-300 hover:text-white text-sm">URL Scanner</a>
+                    <a href="./scan_file.html" class="text-white bg-gray-800 px-3 py-2 rounded-md text-sm">File
+                        Analyzer</a>
+                    <a href="./dashboard.html" class="text-gray-300 hover:text-white text-sm">Live Map</a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="flex-grow pt-24 px-4 sm:px-6 lg:px-8">
+        <div class="max-w-4xl mx-auto">
+            <div class="text-center mb-10">
+                <h1 class="text-3xl font-bold mb-2">Malware Analysis Sandbox</h1>
+                <p class="text-gray-400">Upload binaries, documents, or scripts for static & behavioral analysis.</p>
+            </div>
+
+            <!-- Upload Area -->
+            <div id="uploadArea"
+                class="glass-panel p-10 rounded-xl mb-8 dashed-border cursor-pointer transition hover:border-cyan-500/30 hover:bg-cyan-500/5">
+                <div class="text-center" id="dropZoneContent">
+                    <i class="fa-solid fa-cloud-arrow-up text-6xl text-gray-600 mb-4"></i>
+                    <h3 class="text-xl font-bold">Drag & Drop file here</h3>
+                    <p class="text-gray-400 text-sm mt-2">or click to browse</p>
+                    <input type="file" id="fileInput" class="hidden">
+                    <div class="mt-6 flex items-center justify-center gap-3 flex-wrap">
+                        <span class="bg-gray-800 text-xs px-2 py-1 rounded text-gray-400 border border-gray-700">Max
+                            size: 50MB</span>
+                        <span class="bg-gray-800 text-xs px-2 py-1 rounded text-gray-400 border border-gray-700">EXE,
+                            DLL, PDF, ZIP, Scripts & more</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Loading -->
+            <div id="loadingArea" class="hidden text-center py-12">
+                <div
+                    class="inline-block animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-accent-cyan mb-4">
+                </div>
+                <p class="text-gray-400">Calculating hashes & querying threat intelligence...</p>
+            </div>
+
+            <!-- Results -->
+            <div id="resultArea" class="hidden space-y-6">
+                <div class="glass-panel p-6 rounded-xl flex flex-col md:flex-row gap-6 items-center">
+                    <div class="text-center md:text-left flex-1">
+                        <h2 id="fileName" class="text-2xl font-bold break-all">sample.exe</h2>
+                        <span id="fileType" class="bg-gray-700 text-xs px-2 py-1 rounded inline-block mt-2">PE
+                            Executable</span>
+                    </div>
+                    <div class="text-center">
+                        <div class="text-xs uppercase text-gray-500 mb-1">Threat Score</div>
+                        <div id="riskScore" class="text-5xl font-bold text-accent-red">0</div>
+
+                        <!-- AI Button -->
+                        <button id="explainBtn"
+                            class="hidden mt-4 bg-gradient-to-r from-yellow-600 to-yellow-500 hover:from-yellow-500 hover:to-yellow-400 text-gray-900 font-bold py-2 px-4 rounded-lg flex items-center justify-center gap-2 transition shadow-lg text-sm mx-auto">
+                            <i class="fa-solid fa-wand-magic-sparkles"></i> Explain with AI
+                        </button>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <!-- VirusTotal -->
+                    <div class="glass-panel p-6 rounded-xl">
+                        <h3 class="font-bold mb-4 border-b border-gray-700 pb-2"><i
+                                class="fa-solid fa-virus text-accent-cyan mr-2"></i>VirusTotal Intel</h3>
+                        <div id="vtResult" class="text-lg">checking...</div>
+                    </div>
+
+                    <!-- YARA -->
+                    <div class="glass-panel p-6 rounded-xl">
+                        <h3 class="font-bold mb-4 border-b border-gray-700 pb-2"><i
+                                class="fa-solid fa-skull text-accent-red mr-2"></i>YARA Matches</h3>
+                        <div id="yaraMatches">Checking...</div>
+                    </div>
+                </div>
+
+                <!-- Hashes -->
+                <div class="glass-panel p-6 rounded-xl">
+                    <h3 class="font-bold mb-4 border-b border-gray-700 pb-2">File Fingerprints</h3>
+                    <div class="space-y-3 font-mono text-xs md:text-sm text-gray-400 break-all">
+                        <div><strong class="text-white block">MD5:</strong> <span id="md5Hash">...</span></div>
+                        <div><strong class="text-white block">SHA-256:</strong> <span id="sha256Hash">...</span></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Download Report -->
+            <div class="flex justify-center gap-4 mt-6">
+                <button id="downloadReportBtn"
+                    class="hidden bg-gradient-to-r from-emerald-600 to-emerald-500 hover:from-emerald-500 hover:to-emerald-400 text-white font-bold py-3 px-6 rounded-lg flex items-center justify-center gap-2 transition shadow-lg">
+                    <i class="fa-solid fa-file-pdf"></i> Download PDF Report
+                </button>
+                <button onclick="location.reload()"
+                    class="text-gray-500 hover:text-white text-sm underline self-center">Analyze another file</button>
+            </div>
+        </div>
+    </main>
+    <script src="./static/js/auth.js"></script>
+    <script src="./static/js/ai_helper.js"></script>
+    <script src="./static/js/analysis.js"></script>
+</body>
+
+</html>
+<script src="./static/js/mock_fetch.js"></script>

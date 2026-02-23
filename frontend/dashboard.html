@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Live Threat Map | ThreatPulse</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono&display=swap"
+        rel="stylesheet">
+
+    <!-- Leaflet & Chart.js -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        bg: {
+                            primary: 'var(--bg-primary)',
+                            secondary: 'var(--bg-secondary)',
+                            card: 'var(--bg-card)'
+                        },
+                        text: {
+                            main: 'var(--text-main)',
+                            muted: 'var(--text-muted)'
+                        },
+                        accent: { cyan: '#00d4ff', green: '#00ff88', red: '#ff4444' }
+                    },
+                    fontFamily: { sans: ['Inter', 'sans-serif'], mono: ['JetBrains Mono', 'monospace'] }
+                }
+            }
+        }
+    </script>
+    <style>
+        :root {
+            --bg-primary: #0a0e1a;
+            --bg-secondary: #111827;
+            --bg-card: #1f2937;
+            --text-main: #f9fafb;
+            --text-muted: #9ca3af;
+            --glass-bg: rgba(31, 41, 55, 0.6);
+            --glass-border: rgba(255, 255, 255, 0.08);
+        }
+
+        .light {
+            --bg-primary: #f8fafc;
+            --bg-secondary: #ffffff;
+            --bg-card: #ffffff;
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+            --glass-bg: rgba(255, 255, 255, 0.85);
+            --glass-border: rgba(0, 0, 0, 0.1);
+        }
+
+        body {
+            background-color: var(--bg-primary);
+            color: var(--text-main);
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+
+        .glass-panel {
+            background: var(--glass-bg);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--glass-border);
+            transition: background 0.3s ease, border-color 0.3s ease;
+        }
+
+        #attackMap {
+            height: 500px;
+            width: 100%;
+            border-radius: 0.75rem;
+            z-index: 10;
+        }
+
+        .leaflet-container {
+            background: #111827;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes pulse-live {
+
+            0%,
+            100% {
+                box-shadow: 0 0 0 0 rgba(0, 255, 136, 0.4);
+            }
+
+            70% {
+                box-shadow: 0 0 0 8px rgba(0, 255, 136, 0);
+            }
+        }
+
+        .animate-fade-in {
+            animation: fadeIn 0.3s ease-out forwards;
+        }
+
+        .live-pulse {
+            animation: pulse-live 2s infinite;
+        }
+
+        .stat-card {
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+    </style>
+</head>
+
+<body class="min-h-screen flex flex-col">
+    <!-- Navbar -->
+    <nav class="border-b border-gray-800 bg-bg-secondary/80 backdrop-blur-lg fixed w-full z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <a href="./" class="flex items-center gap-3">
+                    <i class="fa-solid fa-shield-halved text-accent-cyan text-xl"></i>
+                    <span class="text-lg font-bold">Threat<span class="text-accent-cyan">Pulse</span></span>
+                </a>
+                <div class="hidden md:flex items-center space-x-2">
+                    <select id="langSelector"
+                        class="bg-transparent text-text-muted text-sm border-none focus:outline-none focus:ring-0 mr-2 cursor-pointer">
+                        <option value="en">EN</option>
+                        <option value="es">ES</option>
+                        <option value="fr">FR</option>
+                    </select>
+                    <button id="themeToggle"
+                        class="w-10 h-10 rounded-full bg-white/5 hover:bg-white/10 flex items-center justify-center text-text-muted hover:text-text-main transition border border-gray-700/50 mr-2">
+                        <i id="themeIcon" class="fa-solid fa-moon"></i>
+                    </button>
+                    <a href="./" class="text-text-muted hover:text-text-main px-3 py-2 rounded-md text-sm transition"
+                        data-i18n="nav_home">Home</a>
+                    <a href="./scan_url.html"
+                        class="text-text-muted hover:text-text-main px-3 py-2 rounded-md text-sm transition"
+                        data-i18n="nav_url_scanner">URL Scanner</a>
+                    <a href="./scan_file.html"
+                        class="text-text-muted hover:text-text-main px-3 py-2 rounded-md text-sm transition"
+                        data-i18n="nav_file_analyzer">File Analyzer</a>
+                    <a href="./dashboard.html" class="text-text-main bg-white/10 px-3 py-2 rounded-md text-sm"
+                        data-i18n="nav_live_map">Live Map</a>
+                    <a href="./history.html"
+                        class="text-text-muted hover:text-text-main px-3 py-2 rounded-md text-sm transition"
+                        data-i18n="nav_history">History</a>
+                    <a href="./teams.html"
+                        class="text-text-muted hover:text-text-main px-3 py-2 rounded-md text-sm transition"
+                        data-i18n="nav_teams">Teams</a>
+                </div>
+                <div class="flex items-center md:hidden gap-3">
+                    <select id="langSelectorMobile"
+                        class="bg-transparent text-text-muted text-sm border-none focus:outline-none focus:ring-0 cursor-pointer">
+                        <option value="en">EN</option>
+                        <option value="es">ES</option>
+                        <option value="fr">FR</option>
+                    </select>
+                    <button id="themeToggleMobile"
+                        class="w-8 h-8 rounded-full bg-white/5 flex items-center justify-center text-text-muted border border-gray-700/50">
+                        <i id="themeIconMobile" class="fa-solid fa-moon text-sm"></i>
+                    </button>
+                    <button onclick="document.getElementById('mobileMenu').classList.toggle('hidden')"
+                        class="text-text-muted hover:text-text-main">
+                        <i class="fa-solid fa-bars text-xl"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+        <div id="mobileMenu" class="hidden md:hidden border-t border-gray-800 bg-bg-secondary px-4 py-3 space-y-2">
+            <a href="./" class="block px-3 py-2 rounded-md text-sm text-text-muted hover:text-text-main"
+                data-i18n="nav_home">Home</a>
+            <a href="./scan_url.html" class="block px-3 py-2 rounded-md text-sm text-text-muted hover:text-text-main"
+                data-i18n="nav_url_scanner">URL Scanner</a>
+            <a href="./scan_file.html" class="block px-3 py-2 rounded-md text-sm text-text-muted hover:text-text-main"
+                data-i18n="nav_file_analyzer">File Analyzer</a>
+            <a href="./dashboard.html" class="block px-3 py-2 rounded-md text-sm text-text-main bg-white/10"
+                data-i18n="nav_live_map">Live Map</a>
+            <a href="./history.html" class="block px-3 py-2 rounded-md text-sm text-text-muted hover:text-text-main"
+                data-i18n="nav_history">History</a>
+            <a href="./teams.html" class="block px-3 py-2 rounded-md text-sm text-text-muted hover:text-text-main"
+                data-i18n="nav_teams">Teams</a>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="flex-grow pt-20 px-4 sm:px-6 lg:px-8 pb-10">
+        <div class="max-w-7xl mx-auto">
+            <!-- Data Source Indicator -->
+            <div id="data-source-indicator" class="mb-4 animate-fade-in">
+                <!-- Will be populated by JavaScript -->
+            </div>
+
+            <!-- Stats Row -->
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+                <div class="glass-panel p-4 rounded-lg flex items-center gap-4">
+                    <div class="bg-red-500/10 p-3 rounded-full text-accent-red"><i
+                            class="fa-solid fa-bolt text-2xl"></i></div>
+                    <div>
+                        <div class="text-xs text-gray-400 uppercase">Total Attacks</div>
+                        <div id="totalAttacks" class="text-2xl font-bold font-mono">0</div>
+                    </div>
+                </div>
+                <div class="glass-panel stat-card p-4 rounded-lg flex items-center gap-4">
+                    <div class="bg-cyan-500/10 p-3 rounded-full text-accent-cyan"><i
+                            class="fa-solid fa-signal text-2xl"></i></div>
+                    <div>
+                        <div class="text-xs text-gray-400 uppercase">Feed Status</div>
+                        <div class="flex items-center gap-2">
+                            <span id="liveIndicator" class="w-2.5 h-2.5 rounded-full bg-yellow-500"></span>
+                            <span id="connectionStatus" class="text-lg font-bold text-yellow-500">CONNECTING...</span>
+                        </div>
+                    </div>
+                </div>
+                <!-- Placeholder Stats -->
+                <div class="glass-panel p-4 rounded-lg flex items-center gap-4">
+                    <div class="bg-purple-500/10 p-3 rounded-full text-purple-400"><i
+                            class="fa-solid fa-server text-2xl"></i></div>
+                    <div>
+                        <div class="text-xs text-gray-400 uppercase">Target Ports</div>
+                        <div class="text-lg font-bold">22, 443, 80</div>
+                    </div>
+                </div>
+                <div class="glass-panel p-4 rounded-lg flex items-center gap-4">
+                    <div class="bg-green-500/10 p-3 rounded-full text-green-400"><i
+                            class="fa-solid fa-users-viewfinder text-2xl"></i></div>
+                    <div>
+                        <div class="text-xs text-gray-400 uppercase">Active Sensors</div>
+                        <div class="text-2xl font-bold">142</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Map & Chart Row -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
+                <!-- Map (Takes 2 columns) -->
+                <div class="lg:col-span-2 glass-panel p-4 rounded-xl relative">
+                    <h3 class="font-bold mb-4 text-gray-300">Live Global Attack Vectors</h3>
+                    <div id="attackMap"></div>
+                </div>
+
+                <!-- Charts (Takes 1 column) -->
+                <div class="glass-panel p-4 rounded-xl flex flex-col">
+                    <h3 class="font-bold mb-4 text-gray-300">Top Attacking Countries</h3>
+                    <div class="flex-grow flex items-center justify-center">
+                        <canvas id="countryChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Live Feed Table -->
+            <div class="glass-panel rounded-xl overflow-hidden">
+                <div class="p-4 border-b border-gray-800">
+                    <h3 class="font-bold text-gray-300">Live Event Log</h3>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-sm">
+                        <thead class="bg-gray-800 text-gray-400">
+                            <tr>
+                                <th class="py-2 px-4">Time</th>
+                                <th class="py-2 px-4">Origin</th>
+                                <th class="py-2 px-4">Source IP</th>
+                                <th class="py-2 px-4">Attack Type</th>
+                                <th class="py-2 px-4">Severity</th>
+                            </tr>
+                        </thead>
+                        <tbody id="attackTableBody">
+                            <!-- Rows added via JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script src="./static/js/auth.js"></script>
+    <script src="./static/js/i18n.js"></script>
+    <script src="./static/js/theme.js"></script>
+    <script src="./static/js/dashboard.js"></script>
+</body>
+
+</html>

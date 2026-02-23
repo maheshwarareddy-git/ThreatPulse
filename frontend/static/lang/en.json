@@ -1,0 +1,20 @@
+{
+  "nav_home": "Home",
+  "nav_url_scanner": "URL Scanner",
+  "nav_file_analyzer": "File Analyzer",
+  "nav_live_map": "Live Map",
+  "nav_history": "History",
+  "nav_login": "Login",
+  "hero_title_unified": "Unified",
+  "hero_title_cyber": "Cyber",
+  "hero_title_threat": "Threat",
+  "hero_title_intel": "Intelligence Platform",
+  "hero_subtitle": "Scan URLs for vulnerabilities, analyze files for malware, and visualize global attacks in real-time.",
+  "btn_start_url_scan": "Start URL Scan",
+  "btn_analyze_file": "Analyze File",
+  "btn_live_attack_map": "Live Attack Map",
+  "stat_urls_scanned": "URLS SCANNED",
+  "stat_threats_detected": "THREATS DETECTED",
+  "stat_files_analyzed": "FILES ANALYZED",
+  "stat_uptime": "UPTIME %"
+}

@@ -1,0 +1,20 @@
+{
+    "nav_home": "Inicio",
+    "nav_url_scanner": "Escáner URL",
+    "nav_file_analyzer": "Analizador de Archivos",
+    "nav_live_map": "Mapa en Vivo",
+    "nav_history": "Historial",
+    "nav_login": "Iniciar Sesión",
+    "hero_title_unified": "Plataforma",
+    "hero_title_cyber": "Unificada",
+    "hero_title_threat": "de Inteligencia",
+    "hero_title_intel": "de Amenazas Cibernéticas",
+    "hero_subtitle": "Escanee URLs en busca de vulnerabilidades, analice archivos en busca de malware y visualice ataques globales en tiempo real.",
+    "btn_start_url_scan": "Iniciar Escaneo URL",
+    "btn_analyze_file": "Analizar Archivo",
+    "btn_live_attack_map": "Mapa de Ataques",
+    "stat_urls_scanned": "URLS ESCANEADAS",
+    "stat_threats_detected": "AMENAZAS DETECTADAS",
+    "stat_files_analyzed": "ARCHIVOS ANALIZADOS",
+    "stat_uptime": "TIEMPO DE ACTIVIDAD %"
+}
